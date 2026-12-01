@@ -17,6 +17,18 @@ PATCH: a calendar set to one team shows that team's own times.
 
 ---
 
+## [1.22.1] - 2026-12-01
+PATCH: Programs list hockey's "O" age groups in age order.
+
+### Fixed
+- **"O" age groups sorted last** (LeagueApps Programs, "main program then sub-programs"). On okanagancolorado.hockey the
+  sub-programs read 14U, 16U, 18U, 13O, 15O: the age sorter read "14U" and "U14" but not "13O", so every O group ranked
+  as "no age" and went to the end. They now sort by their number: 13O, 14U, 15O, 16U, 18U. A label the sorter already
+  read keeps its place, so tables with only U groups (or grades, or a leading number) list exactly as before. The Age
+  Group filter and the Age Group column sort use the same rank. Issue #361.
+
+---
+
 ## [1.22.0] - 2026-11-26
 MINOR: the LeagueApps Programs module can hide programs that have already ended.
 
