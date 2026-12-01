@@ -68,6 +68,7 @@ class DS_Calendar_Module extends FLBuilderModule {
 				return true;
 			} ) );
 			if ( $teams ) {
+				$data['events']   = DS_Calendar_Data::keep_teams( $data['events'], $teams ); // that team's own time, not "Times vary" (#360)
 				$data['teams']    = array_values( array_intersect( $data['teams'], $teams ) );
 				$data['programs'] = array(); // a one-team calendar is that team's schedule only
 			}

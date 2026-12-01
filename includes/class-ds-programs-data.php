@@ -953,8 +953,9 @@ class DS_Programs_Data {
 
 	/**
 	 * Natural age-group ordering: 8u before 10u, U9 before U10 (soccer's
-	 * U-prefix form), "11\12U" and "15/16u" by their first number, and names
-	 * with no age ("5v5 2019-2021 Division", "Adult") last, alphabetically.
+	 * U-prefix form), "11\12U" and "15/16u" by their first number, hockey's
+	 * "13O" / "15O" by their number among the U groups, and names with no age
+	 * ("5v5 2019-2021 Division", "Adult") last, alphabetically.
 	 */
 	public static function age_rank( $label ) {
 		$label = (string) $label;
@@ -963,6 +964,10 @@ class DS_Programs_Data {
 		if ( preg_match( '/^\s*(\d{1,2})\b/', $label, $m ) )           { return (int) $m[1]; }
 		// School grades: "3rd-6th Grade", "7th & 8th Grade", "5th Grade Girls".
 		if ( preg_match( '/^\s*(\d{1,2})(?:st|nd|rd|th)\b/i', $label, $m ) ) { return (int) $m[1]; }
+		// Hockey's "O" groups ("13O", "15O"), read after every rule above so a label those
+		// already rank never changes. No space before the O: "Group 2 O'Neill Rink" is not an age.
+		// Without it "...'26-'27 13O" ranked 999 and listed after 18U (okanagancolorado.hockey, #361).
+		if ( preg_match( '/(\d{1,2})[oO]\b/', $label, $m ) )           { return (int) $m[1]; }
 		return 999;
 	}
 

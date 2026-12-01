@@ -20,6 +20,31 @@ PATCH: the Calendar shows the last day of a multi-day all-day entry.
 
 ---
 
+## [1.22.2] - 2026-12-01
+PATCH: a calendar set to one team shows that team's own times.
+
+### Fixed
+- **LeagueApps Calendar, "Only the teams I pick"** (#360). A practice several teams share is one entry, and on a
+  one-team calendar it kept every team's times: on Okanagan Colorado's 16U page 51 of 97 entries read "Times vary by
+  team" and "3 teams", Dec 1 listed Strength and Conditioning (3:50 PM for 16U) above Practice (2:30 PM) because the
+  order came from 14U's 2:15 PM, and the Subscribe feed sent those entries as all day. Each entry now keeps only the
+  picked teams, with their own time, in their time order, in the month, the list, Coming up, the pop-up and the feed.
+  Calendars that show every team, with or without the dropdown, are unchanged.
+
+---
+
+## [1.22.1] - 2026-12-01
+PATCH: Programs list hockey's "O" age groups in age order.
+
+### Fixed
+- **"O" age groups sorted last** (LeagueApps Programs, "main program then sub-programs"). On okanagancolorado.hockey the
+  sub-programs read 14U, 16U, 18U, 13O, 15O: the age sorter read "14U" and "U14" but not "13O", so every O group ranked
+  as "no age" and went to the end. They now sort by their number: 13O, 14U, 15O, 16U, 18U. A label the sorter already
+  read keeps its place, so tables with only U groups (or grades, or a leading number) list exactly as before. The Age
+  Group filter and the Age Group column sort use the same rank. Issue #361.
+
+---
+
 ## [1.22.0] - 2026-11-26
 MINOR: the LeagueApps Programs module can hide programs that have already ended.
 

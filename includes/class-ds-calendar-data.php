@@ -904,6 +904,41 @@ class DS_Calendar_Data {
 		return $data;
 	}
 
+	/**
+	 * A calendar set to "Only the teams I pick" (#360): each entry keeps only those teams, and its time and its place
+	 * in the day come from their times. normalise() merges a practice that several teams share into one entry, so on
+	 * Okanagan's 16U page a practice shared with 15O and 18U read "Times vary by team" and "3 teams", sat in the day
+	 * by another team's start, and went to the Subscribe feed as all day. Pure, so it is tested without BB.
+	 *
+	 * @param array $events Events already filtered to the picked teams.
+	 * @param array $teams  Picked team names; empty = every team, nothing changes.
+	 */
+	public static function keep_teams( array $events, array $teams ) {
+		if ( ! $teams ) {
+			return $events;
+		}
+		foreach ( $events as $i => $e ) {
+			if ( in_array( $e['kind'] ?? '', array( 'prog', 'deadline' ), true ) ) {
+				continue;
+			}
+			$list = array_values( array_filter( (array) ( $e['teams'] ?? array() ), function ( $t ) use ( $teams ) {
+				return in_array( (string) ( $t['n'] ?? '' ), $teams, true );
+			} ) );
+			if ( ! $list ) {
+				continue;
+			}
+			$times = array_values( array_unique( array_filter( array_map( function ( $t ) { return (string) ( $t['t'] ?? '' ); }, $list ), 'strlen' ) ) );
+			// "Fri 3 PM – Sat 5 PM" (a timed span over days) starts at 3 PM; no time at all is all day.
+			$sorts = array_map( function ( $t ) { return self::sort_time( preg_replace( '/^[A-Za-z]{3}\s+/', '', $t ) ); }, $times );
+			$events[ $i ]['teams'] = $list;
+			$events[ $i ]['time']  = 1 === count( $times ) ? $times[0] : '';
+			$events[ $i ]['times'] = 1 < count( $times );
+			$events[ $i ]['sort']  = $sorts ? min( $sorts ) : '00:00';
+		}
+		usort( $events, function ( $a, $b ) { return strcmp( $a['d'] . $a['sort'] . $a['title'], $b['d'] . $b['sort'] . $b['title'] ); } );
+		return $events;
+	}
+
 	private static function sort_time( $time ) {
 		return preg_match( '/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/', (string) $time, $m ) ? sprintf( '%02d:%02d', ( (int) $m[1] % 12 ) + ( 'PM' === $m[3] ? 12 : 0 ), (int) ( $m[2] ?? 0 ) ) : '00:01';
 	}
