@@ -111,7 +111,7 @@ $byd=array(); foreach($r['events'] as $e){ $byd[$e['d'].' '.$e['title']]=$e; }
 $ww=$byd["$Y-01-02 Winter Warm-Up"] ?? null;
 chk('"(Saturday-Sunday)" and "*" entries merge into one event', $ww ? count($ww['teams']) : -1, 2);
 chk('timed entry beats all-day for the same team', $ww ? $ww['time'] : null, '8 AM – 10 PM');
-chk('midnight-to-midnight over 2 days = 2 days', isset($byd["$Y-01-16 Rock N Rumble"],$byd["$Y-01-17 Rock N Rumble"]), true);
+chk('midnight 16th to midnight 18th = 16th, 17th AND 18th (#359)', isset($byd["$Y-01-16 Rock N Rumble"],$byd["$Y-01-17 Rock N Rumble"],$byd["$Y-01-18 Rock N Rumble"]), true);
 chk('midnight to 23:59 = all day, both days', array(isset($byd["$Y-03-06 HOLD - Showcase"],$byd["$Y-03-07 HOLD - Showcase"]), $byd["$Y-03-07 HOLD - Showcase"]['time'] ?? 'x'), array(true,''));
 $oc=$byd["$Y-04-10 Overnight Camp"] ?? array();
 chk('a timed event across midnight shows on both days with day names', array(isset($byd["$Y-04-11 Overnight Camp"]), $oc['time'] ?? ''), array(true, date('D',strtotime("$Y-04-10")).' 6 PM – '.date('D',strtotime("$Y-04-11")).' 10 AM'));
