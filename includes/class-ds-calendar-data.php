@@ -1019,7 +1019,8 @@ class DS_Calendar_Data {
 	 * LeagueApps often holds one all-day AND one timed entry per team for the
 	 * same tournament day; the timed one wins for that team.
 	 *
-	 * All day = starts at midnight and ends at midnight or 23:59 (or has no end).
+	 * All day = starts at midnight and ends at midnight or 23:59 (or has no end); either way the end's own day is
+	 * the last day it covers.
 	 * Games (STRUCTURED_GAME) use startTime/endTime; events use startDate/endDate.
 	 */
 	public static function normalise( array $items ) {
@@ -1046,16 +1047,14 @@ class DS_Calendar_Data {
 				$seen[ $uid ] = 1;
 			}
 
-			$start = self::dt( $s );
-			$end   = ( is_numeric( $e ) && $e > $s ) ? self::dt( $e ) : null;
-			if ( $end && '23:59' === $end->format( 'H:i' ) && '00:00' === $start->format( 'H:i' ) ) {
-				$end = ( clone $end )->modify( '+1 day' )->setTime( 0, 0 ); // 23:59 = the end of that day
-			}
-			$all_day = '00:00' === $start->format( 'H:i' ) && ( ! $end || '00:00' === $end->format( 'H:i' ) );
+			$start   = self::dt( $s );
+			$end     = ( is_numeric( $e ) && $e > $s ) ? self::dt( $e ) : null;
+			$all_day = '00:00' === $start->format( 'H:i' ) && ( ! $end || in_array( $end->format( 'H:i' ), array( '00:00', '23:59' ), true ) );
 
-			// Days covered: an all-day span runs to the day before its end; a timed span to its end day.
+			// Days covered: the start day through the end day, all day or timed. LeagueApps ends an all-day entry at
+			// midnight (or 23:59) OF its last day, not the day after: Fri 00:00 to Sun 00:00 is Fri, Sat and Sun (#359).
 			$days   = array();
-			$last   = $end ? ( $all_day ? ( clone $end )->modify( '-1 day' ) : clone $end ) : clone $start;
+			$last   = $end ? clone $end : clone $start;
 			$cursor = ( clone $start )->setTime( 0, 0 );
 			for ( $i = 0; $i < self::MAX_SPAN_DAYS && $cursor->format( 'Y-m-d' ) <= $last->format( 'Y-m-d' ); $i++ ) {
 				$days[] = $cursor->format( 'Y-m-d' );
