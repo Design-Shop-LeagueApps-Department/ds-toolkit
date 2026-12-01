@@ -4,6 +4,19 @@ All notable changes to DS Toolkit are documented here.
 
 ---
 
+## [1.22.2] - 2026-12-01
+PATCH: a calendar set to one team shows that team's own times.
+
+### Fixed
+- **LeagueApps Calendar, "Only the teams I pick"** (#360). A practice several teams share is one entry, and on a
+  one-team calendar it kept every team's times: on Okanagan Colorado's 16U page 51 of 97 entries read "Times vary by
+  team" and "3 teams", Dec 1 listed Strength and Conditioning (3:50 PM for 16U) above Practice (2:30 PM) because the
+  order came from 14U's 2:15 PM, and the Subscribe feed sent those entries as all day. Each entry now keeps only the
+  picked teams, with their own time, in their time order, in the month, the list, Coming up, the pop-up and the feed.
+  Calendars that show every team, with or without the dropdown, are unchanged.
+
+---
+
 ## [1.22.1] - 2026-12-01
 PATCH: Programs list hockey's "O" age groups in age order.
 
