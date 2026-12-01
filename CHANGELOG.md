@@ -4,6 +4,22 @@ All notable changes to DS Toolkit are documented here.
 
 ---
 
+## [1.22.3] - 2026-12-01
+PATCH: the Calendar shows the last day of a multi-day all-day entry.
+
+### Fixed
+- **Multi-day all-day entries ended one day early** (issue #359). LeagueApps ends an all-day entry at midnight of its
+  last day, not the day after, and the Calendar read that midnight as "up to, not including". Okanagan Hockey
+  Colorado's 16U "Sioux Falls Power Games" (Fri 11 to Sun 13 Dec on the LeagueApps schedule) showed on the 11th and
+  12th only, and the team's five other multi-day entries (AHS Finals Week, Winter Break, Chicago Mission, State
+  Playoffs, Districts) each lost their last day. An entry now covers its start day through its end day. Entries that
+  end at 23:59 of the last day, single all-day days and timed entries cover the same days as before. The Subscribe
+  feed and Add to calendar use the same days. Calendars pick this up at their next hourly refresh.
+- `tests/calendar-allday-span-test.php` (20 checks on OHC's real LeagueApps data, 12 fail on 1.22.0); the Rock N
+  Rumble check in `tests/calendar-feed-test.php` now also pins the end day.
+
+---
+
 ## [1.22.0] - 2026-11-26
 MINOR: the LeagueApps Programs module can hide programs that have already ended.
 
