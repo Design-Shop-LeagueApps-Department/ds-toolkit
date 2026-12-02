@@ -81,9 +81,29 @@ class DS_Calendar_Module extends FLBuilderModule {
 	 * schedule was read from LeagueApps and `today` the Eastern date, so a page served from a long page cache can tell
 	 * that its copy is old and ask for a newer one.
 	 */
-	public static function client_data( array $data ) {
+	public static function client_data( array $data, $month = '' ) {
+		$all   = array_values( (array) ( $data['events'] ?? array() ) );
+		$start = substr( DS_Calendar_Data::month_start_day(), 0, 7 );
+		$month = preg_match( '/^\d{4}-\d{2}$/', (string) $month ) ? (string) $month : '';
+		// The page carries this month onward. A past month (the calendar-data route with ?month=) is sent alone, when a
+		// visitor steps back to it, so history never adds weight to the page. `hist` is the oldest month that has
+		// anything, for the back arrow.
+		$hist = '';
+		foreach ( $all as $e ) {
+			$m = substr( (string) ( $e['d'] ?? '' ), 0, 7 );
+			if ( $m < $start ) {
+				$hist = '' === $hist || $m < $hist ? $m : $hist;
+			}
+		}
+		$events = array_values( array_filter( $all, function ( $e ) use ( $start, $month ) {
+			$m = substr( (string) ( $e['d'] ?? '' ), 0, 7 );
+			return '' !== $month ? $m === $month : $m >= $start;
+		} ) );
 		return array(
-			'events'   => array_values( (array) ( $data['events'] ?? array() ) ),
+			'events'   => $events,
+			'month'    => $month,
+			'from'     => $start,
+			'hist'     => $hist,
 			'teams'    => array_values( (array) ( $data['teams'] ?? array() ) ),
 			'programs' => array_values( (array) ( $data['programs'] ?? array() ) ),
 			'fetched'  => (int) ( $data['fetched'] ?? 0 ),

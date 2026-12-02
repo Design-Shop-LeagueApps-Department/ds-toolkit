@@ -173,6 +173,23 @@ function init(root,swapped){
   var first=(upcomingAll[0]||events[0]||{d:today}).d.slice(0,7), last=(events.length?events[events.length-1].d:today).slice(0,7);
   if(first>last){last=first;}
   state.ym=first;
+  // Past months (1.23.0): the page carries this month onward; data.hist is the oldest month the server keeps, and a
+  // past month is asked for at cfg.dataUrl?month= the first time a visitor steps back to it.
+  var from=data.from||first, loaded={}, hist=(cfg.dataUrl&&data.hist)?data.hist:'';
+  if(hist&&hist<first){first=hist;}
+  function addEvents(list){
+    (list||[]).forEach(function(e){events.push(e);});
+    events.sort(function(a,b){var x=a.d+(a.sort||'')+(a.title||''),y=b.d+(b.sort||'')+(b.title||'');return x<y?-1:(x>y?1:0);});
+  }
+  function loadMonth(ym){
+    if(ym>=from||loaded[ym]||!cfg.dataUrl||!window.fetch){return;}
+    loaded[ym]=true; state.loading=ym;
+    fetch(cfg.dataUrl+(cfg.dataUrl.indexOf('?')>-1?'&':'?')+'month='+ym,{credentials:'same-origin'})
+      .then(function(r){return r.ok?r.json():null;})
+      .then(function(j){if(j&&Array.isArray(j.events)){addEvents(j.events);}})
+      .catch(function(){})
+      .then(function(){if(state.loading===ym){state.loading=null;}render();});
+  }
 
   function spanOf(e){
     var hit=null;spans(visible()).some(function(s){if(s.all.indexOf(e)>=0){hit=s;return true;}return false;});
@@ -257,7 +274,8 @@ function init(root,swapped){
       h+='</div>';
     }
     h+='</div>';
-    if(!inMonth.length){h+='<p class="dslc-mempty">'+(state.team?'No events for '+esc(teamName())+' this month.':'No events this month.')+'</p>';}
+    if(!inMonth.length&&state.loading===state.ym){h+='<p class="dslc-mempty">Loading…</p>';}
+    else if(!inMonth.length){h+='<p class="dslc-mempty">'+(state.team?'No events for '+esc(teamName())+' this month.':'No events this month.')+'</p>';}
 
     // Phone width: mini month + the picked day.
     var pick=state.day&&state.day.slice(0,7)===state.ym?state.day:(today.slice(0,7)===state.ym?today:((inMonth[0]||{}).d||state.ym+'-01'));
@@ -469,7 +487,7 @@ function init(root,swapped){
   });
   dlg.addEventListener('cancel',function(ev){if(closeMenus()){ev.preventDefault();}});
   dlg.addEventListener('close',function(){closeMenus();});
-  prev.addEventListener('click',function(){if(state.ym>first){state.ym=shift(state.ym,-1);state.open=null;render();}});
+  prev.addEventListener('click',function(){if(state.ym>first){state.ym=shift(state.ym,-1);state.open=null;loadMonth(state.ym);render();}});
   next.addEventListener('click',function(){if(state.ym<last){state.ym=shift(state.ym,1);state.open=null;render();}});
   if(sel){sel.addEventListener('change',function(){state.team=sel.value;closeMenus();render();});}
   dlg.addEventListener('click',function(ev){if(ev.target===dlg){shut();}});

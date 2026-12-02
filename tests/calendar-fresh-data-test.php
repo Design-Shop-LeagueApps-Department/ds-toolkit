@@ -12,7 +12,7 @@ define( 'ABSPATH', '/tmp/fake-wp/' );
 class FLBuilderModule { public function __construct( $a = array() ) {} }
 class FLBuilder { public static function register_module() {} }
 class FLBuilderCSS { public static function typography_field_rule() {} }
-class DS_Calendar_Data { const TZ = 'America/New_York'; public static function club_tz() { return self::TZ; } const TTL = 3600; public static function site_options() { return array(); } public static function known() { return array(); } }
+class DS_Calendar_Data { const TZ = 'America/New_York'; public static function club_tz() { return self::TZ; } public static function month_start_day() { return ( new DateTime( 'first day of this month', new DateTimeZone( self::TZ ) ) )->format( 'Y-m-d' ); } const TTL = 3600; public static function site_options() { return array(); } public static function known() { return array(); } }
 class DS_Module_UI { public static function color( $v ) { return $v; } public static function u( $v, $d ) { return $d; } public static function form_shown() { return true; } }
 function __( $s, $d = '' ) { return $s; }
 function sanitize_title( $s ) { return strtolower( preg_replace( '/\s+/', '-', $s ) ); }
@@ -25,9 +25,10 @@ $root = dirname( __DIR__ );
 
 echo "What the browser gets (DS_Calendar_Module::client_data)\n";
 $has = method_exists( 'DS_Calendar_Module', 'client_data' );
-$cd  = $has ? DS_Calendar_Module::client_data( array( 'events' => array( 3 => array( 'd' => '2026-11-23' ) ), 'teams' => array( '13 Allstars' ), 'programs' => array( 'x' => 'Fall' ), 'fetched' => 1795000000, 'checks' => array( 'secret' ), 'errors' => array( 'e' ) ) ) : array();
+$soon = ( new DateTime( '+2 days', new DateTimeZone( 'America/New_York' ) ) )->format( 'Y-m-d' );
+$cd  = $has ? DS_Calendar_Module::client_data( array( 'events' => array( 3 => array( 'd' => $soon ) ), 'teams' => array( '13 Allstars' ), 'programs' => array( 'x' => 'Fall' ), 'fetched' => 1795000000, 'checks' => array( 'secret' ), 'errors' => array( 'e' ) ) ) : array();
 chk( 'exists', $has, true );
-chk( 'events, teams, programs, fetched, today and nothing else', array_keys( $cd ), array( 'events', 'teams', 'programs', 'fetched', 'today' ) );
+chk( 'events, month, from, hist, teams, programs, fetched, today and nothing else', array_keys( $cd ), array( 'events', 'month', 'from', 'hist', 'teams', 'programs', 'fetched', 'today' ) );
 chk( 'lists are plain arrays (JSON arrays, not objects)', array( array_keys( $cd['events'] ?? array( 'x' => 1 ) ), array_keys( $cd['programs'] ?? array( 'x' => 1 ) ) ), array( array( 0 ), array( 0 ) ) );
 chk( 'fetched is the LeagueApps read time', $cd['fetched'] ?? null, 1795000000 );
 chk( 'today is the Eastern date', $cd['today'] ?? null, ( new DateTime( 'now', new DateTimeZone( 'America/New_York' ) ) )->format( 'Y-m-d' ) );
@@ -43,7 +44,7 @@ chk( 'route registered: GET calendar-data/<post>/<node>, public', (bool) preg_ma
 preg_match( '/public function data\( \$request \) \{(.*?)\n\t\}/s', $feat, $m );
 $body = $m[1] ?? '';
 chk( 'route reads only a published, public saved module (node_settings)', false !== strpos( $body, 'self::node_settings(' ), true );
-chk( 'route answers the same data as the page', false !== strpos( $body, 'DS_Calendar_Module::client_data( DS_Calendar_Module::data_for( $settings ) )' ), true );
+chk( 'route answers the same data as the page', false !== strpos( $body, 'DS_Calendar_Module::client_data( DS_Calendar_Module::data_for( $settings ), $month )' ), true );
 chk( 'route is cached 5 minutes (WP Engine + Cloudflare absorb bursts)', false !== strpos( $body, "'Cache-Control', 'public, max-age=300'" ), true );
 chk( 'the ICS filter cannot grab it (/calendar/ prefix only)', false !== strpos( $feat, "0 !== strpos( (string) \$request->get_route(), '/ds-toolkit/v1/calendar/' )" ), true );
 
