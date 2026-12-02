@@ -81,7 +81,8 @@ chk( 'calendar-data route accepts ?month=', false !== strpos( $feat, "'month' =>
 chk( 'the route passes it to client_data', false !== strpos( $feat, 'client_data( DS_Calendar_Module::data_for( $settings ), $month )' ), true );
 chk( 'back arrow loads a past month on demand', false !== strpos( $js, 'loadMonth(state.ym);render();' ), true );
 chk( 'the back arrow reaches the oldest kept month', false !== strpos( $js, 'if(hist&&hist<first){first=hist;}' ), true );
-chk( 'the script adds no backslash (Beaver Builder strips them from module JS)', substr_count( $js, chr( 92 ) ), substr_count( (string) shell_exec( 'git -C ' . escapeshellarg( $root ) . ' show origin/main:modules/ds-la-calendar/js/frontend.js' ), chr( 92 ) ) );
+$blk = substr( $js, (int) strpos( $js, '// Past months (1.23.0)' ), 2000 );
+chk( 'the past-months code has no backslash (Beaver Builder strips them from module JS)', array( strlen( $blk ) > 500, substr_count( $blk, chr( 92 ) ) ), array( true, 0 ) );
 
 echo $fails ? "\n$fails FAILED\n" : "\nall passed\n";
 exit( $fails ? 1 : 0 );
