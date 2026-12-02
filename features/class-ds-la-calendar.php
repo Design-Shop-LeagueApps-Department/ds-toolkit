@@ -65,6 +65,7 @@ class DS_LA_Calendar {
 			'methods'             => 'GET',
 			'permission_callback' => '__return_true',
 			'callback'            => array( $this, 'data' ),
+			'args'                => array( 'month' => array( 'type' => 'string', 'default' => '' ) ),
 		) );
 		add_filter( 'rest_pre_serve_request', array( $this, 'serve_ics' ), 10, 3 );
 	}
@@ -118,7 +119,8 @@ class DS_LA_Calendar {
 		if ( ! $settings || ! class_exists( 'DS_Calendar_Module' ) ) {
 			return new WP_Error( 'ds_calendar_not_found', 'No calendar here.', array( 'status' => 404 ) );
 		}
-		$res = new WP_REST_Response( DS_Calendar_Module::client_data( DS_Calendar_Module::data_for( $settings ) ), 200 );
+		$month = (string) $request['month']; // a past month the visitor stepped back to (client_data validates it)
+		$res   = new WP_REST_Response( DS_Calendar_Module::client_data( DS_Calendar_Module::data_for( $settings ), $month ), 200 );
 		$res->header( 'Cache-Control', 'public, max-age=300' );
 		$res->header( 'X-Robots-Tag', 'noindex' );
 		return $res;

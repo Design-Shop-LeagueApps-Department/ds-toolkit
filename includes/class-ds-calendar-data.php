@@ -27,7 +27,11 @@ require_once __DIR__ . '/class-ds-data-client.php';
  *     refreshes it. Only the first load, a copy older than six hours, or an
  *     editor's "Refresh LeagueApps listings" fetches inline.
  *   - One refresh at a time per site set, through an atomic database lock.
- *   - Past months are pruned before anything is stored or sent to the page.
+ *   - Items that ended before the history window (HISTORY_MONTHS before this month) are pruned before
+ *     anything is stored. The page itself carries this month onward; a past month is sent only when a
+ *     visitor steps back to it (the calendar-data route with ?month=), so history costs the page nothing.
+ *     Until 1.23.0 every past month was dropped, so a team with no practice left this month vanished from
+ *     the team menu and nobody could look back (Supernova, Dec 2026).
  *
  * Every refresh that calls LeagueApps is one line in the shared "Feed activity"
  * ledger (Settings > DS Toolkit > LeagueApps) with the real request count.
@@ -52,8 +56,10 @@ class DS_Calendar_Data {
 	const TIMEOUT       = 8;
 	const BATCH         = 8;
 	const MAX_PROGRAMS  = 150;
-	const MAX_EVENTS    = 3000;
-	const SHAPE         = 2; // cached copies older than this lack fields the module needs (2: schedule src/grp)
+	const MAX_EVENTS    = 3000;                   // this month onward
+	const MAX_PAST      = 1500;                   // past months, the most recent kept
+	const HISTORY_MONTHS = 3;                     // past months a visitor can step back to (filter: ds_calendar_history_months, 0-12)
+	const SHAPE         = 3; // cached copies older than this lack fields the module needs (2: schedule src/grp, 3: past months)
 	const MAX_SPAN_DAYS = 31;
 	const TZ            = 'America/New_York';
 
@@ -246,7 +252,7 @@ class DS_Calendar_Data {
 		$requests  = 0;
 		$errors    = array();
 		$throttled = false;
-		$cut_ms    = self::month_start_ms();
+		$cut_ms    = self::history_start_ms();
 		foreach ( array_chunk( $jobs, self::BATCH, true ) as $batch ) {
 			if ( microtime( true ) > $deadline ) {
 				$errors['budget'] = __( 'stopped at the time budget; the rest refresh next time', 'ds-toolkit' );
@@ -361,8 +367,7 @@ class DS_Calendar_Data {
 		$norm['types']    = array_values( array_unique( array_merge( $norm['types'], $prog['types'] ) ) );
 		$norm['programs'] = $prog['groups'];
 		$norm['checks']   = $prog['checks'];
-		$cut            = self::month_start_day();
-		$norm['events'] = array_slice( array_values( array_filter( $norm['events'], function ( $e ) use ( $cut ) { return $e['d'] >= $cut; } ) ), 0, self::MAX_EVENTS );
+		$norm['events'] = self::window( $norm['events'] );
 		$out            = self::pack( $norm, array( 'errors' => $errors, 'stale' => ! empty( $feed['stale'] ), 'fetched' => $now ) );
 
 		set_transient( $key, $out, $errors ? self::FAIL_TTL : self::TTL );
@@ -401,16 +406,55 @@ class DS_Calendar_Data {
 		return DS_Programs_Data::API_BASE . rawurlencode( $site['site_id'] ) . '/programs/' . rawurlencode( $pid ) . '/schedule?x-api-key=' . rawurlencode( $site['api_key'] );
 	}
 
-	/** First day of the current month, Eastern, as Y-m-d and as a LeagueApps millisecond epoch. */
-	private static function month_start_day() {
+	/** First day of the current month, Eastern, as Y-m-d. */
+	public static function month_start_day() {
 		return ( new DateTime( 'first day of this month', new DateTimeZone( self::TZ ) ) )->format( 'Y-m-d' );
 	}
 
-	private static function month_start_ms() {
-		return ( new DateTime( self::month_start_day() . ' 00:00:00', new DateTimeZone( self::TZ ) ) )->getTimestamp() * 1000;
+	/** How many past months a visitor can step back to (0 = this month onward only, as before 1.23.0). */
+	public static function history_months() {
+		$n = function_exists( 'apply_filters' ) ? apply_filters( 'ds_calendar_history_months', self::HISTORY_MONTHS ) : self::HISTORY_MONTHS;
+		return max( 0, min( 12, (int) $n ) );
 	}
 
-	/** Drop schedule items that ended before this month: nobody can navigate to them. */
+	/** First day of the oldest month kept, Eastern, as Y-m-d and as a LeagueApps millisecond epoch. */
+	public static function history_start_day() {
+		$d = new DateTime( 'first day of this month', new DateTimeZone( self::TZ ) );
+		$n = self::history_months();
+		if ( $n ) {
+			$d->modify( '-' . $n . ' months' );
+		}
+		return $d->format( 'Y-m-d' );
+	}
+
+	private static function history_start_ms() {
+		return ( new DateTime( self::history_start_day() . ' 00:00:00', new DateTimeZone( self::TZ ) ) )->getTimestamp() * 1000;
+	}
+
+	/**
+	 * Events inside the history window: this month onward (up to MAX_EVENTS) plus the past months (the most recent
+	 * MAX_PAST). Capped separately so a long history can never push out what is coming up.
+	 */
+	public static function window( array $events ) {
+		$from = self::history_start_day();
+		$now  = self::month_start_day();
+		$past = array();
+		$next = array();
+		foreach ( $events as $e ) {
+			$d = (string) ( $e['d'] ?? '' );
+			if ( $d < $from ) {
+				continue;
+			}
+			if ( $d < $now ) {
+				$past[] = $e;
+			} else {
+				$next[] = $e;
+			}
+		}
+		return array_merge( array_slice( $past, -self::MAX_PAST ), array_slice( $next, 0, self::MAX_EVENTS ) );
+	}
+
+	/** Drop schedule items that ended before the history window: nobody can navigate to them. */
 	private static function prune( array $items, $cut_ms ) {
 		$out = array();
 		foreach ( $items as $it ) {
@@ -622,7 +666,7 @@ class DS_Calendar_Data {
 	 */
 	public static function program_events( array $rows, array $has_schedule ) {
 		$now  = time();
-		$cut  = self::month_start_day();
+		$cut  = self::month_start_day(); // program dates stay this month onward: past months show real schedules only
 		$keep = array();
 		$kids = array();
 		foreach ( $rows as $r ) {
@@ -1023,6 +1067,11 @@ class DS_Calendar_Data {
 	 * the last day it covers.
 	 * Games (STRUCTURED_GAME) use startTime/endTime; events use startDate/endDate.
 	 */
+	/** A game's stand-in for a team that is not set yet. */
+	public static function placeholder_team( $name ) {
+		return in_array( strtoupper( trim( (string) $name ) ), array( 'TBD', 'TBA', 'BYE' ), true );
+	}
+
 	public static function normalise( array $items ) {
 		$groups = array();
 		$teams  = array();
@@ -1097,7 +1146,9 @@ class DS_Calendar_Data {
 			list( $url, $note ) = self::link( $desc );
 
 			foreach ( $team_names as $tn ) {
-				$teams[ $tn ] = 1;
+				if ( ! self::placeholder_team( $tn ) ) {
+					$teams[ $tn ] = 1; // "TBD" (a game whose opponent is not set yet) is not a team to pick
+				}
 			}
 
 			$src  = 'program' === ( $it['_src'] ?? '' ) ? 'program' : 'team';

@@ -4,6 +4,29 @@ All notable changes to DS Toolkit are documented here.
 
 ---
 
+## [1.23.0] - 2026-12-03
+MINOR: the LeagueApps Calendar keeps the last three months, so visitors can look back and every team stays in the
+team menu.
+
+### Added
+- **Past months on the Calendar.** The back arrow now goes up to three months back (Supernova, Dec 2026: "I should be
+  able to go back and see previous practices"). The page itself still carries this month onward only: a past month is
+  asked for from the calendar-data route (`?month=YYYY-MM`) the first time a visitor steps back to it, so history adds
+  nothing to the page's weight (Supernova's November is about 10 KB, loaded on demand). The month shows "Loading..."
+  while it arrives. Program dates stay this month onward; past months show real schedules. The number of months is the
+  `ds_calendar_history_months` filter (0 to 12, 0 = as before).
+
+### Fixed
+- **A team with no practice left this month vanished from the team menu** ("13 Allstars does not appear in the drop
+  down"). Items that ended before this month were dropped before the team list was built; the list now comes from the
+  whole kept window, so a team between practices stays pickable.
+- **"TBD" in the team menu.** A game whose opponent is not set yet put "TBD" in the list of teams; TBD, TBA and BYE are
+  no longer teams to pick (the games still show).
+- `tests/calendar-history-test.php` (19 checks); `tests/calendar-fresh-data-test.php` follows the new `from`, `hist`
+  and `month` fields. Cached calendars rebuild once (shape 3).
+
+---
+
 ## [1.22.3] - 2026-12-01
 PATCH: the Calendar shows the last day of a multi-day all-day entry.
 
