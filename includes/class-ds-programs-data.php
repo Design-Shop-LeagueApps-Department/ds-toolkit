@@ -852,9 +852,20 @@ class DS_Programs_Data {
 		return null === $v ? '' : self::money( $v );
 	}
 
-	/** The first positive fee on the row, then on its master. Null when there is none. */
+	/**
+	 * The first positive fee on the row, then on its master. Null when there is none.
+	 *
+	 * A club team's teamFee is what a coach pays to enter the whole team, not what a family pays, so
+	 * club teams read the per-player fees first and the team fee last. That is the order LeagueApps'
+	 * own listing widget shows (free agent fee). Green Warriors, Dec 2026: two U12 club teams with a
+	 * team fee set showed $665 and $750 where the widget had shown $750 and $3,300.
+	 */
 	private static function fee( $row, $master ) {
-		foreach ( array( 'teamFee', 'freeAgentFee', 'teamIndividualFee', 'individualFee', 'fee' ) as $f ) {
+		$type  = strtoupper( (string) ( $row['type'] ?? ( $master['type'] ?? '' ) ) );
+		$order = 'CLUBTEAM' === $type
+			? array( 'freeAgentFee', 'teamIndividualFee', 'individualFee', 'fee', 'teamFee' )
+			: array( 'teamFee', 'freeAgentFee', 'teamIndividualFee', 'individualFee', 'fee' );
+		foreach ( $order as $f ) {
 			$v = $row[ $f ] ?? ( $master[ $f ] ?? null );
 			if ( is_numeric( $v ) && $v > 0 ) { return (float) $v; }
 		}
