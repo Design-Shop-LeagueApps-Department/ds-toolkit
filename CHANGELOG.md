@@ -4,6 +4,20 @@ All notable changes to DS Toolkit are documented here.
 
 ---
 
+## [1.23.1] - 2026-12-05
+PATCH: LeagueApps Programs show a club team's per-player fee, not the team entry fee.
+
+### Fixed
+- **Club teams showed the team fee as their price.** The Price column takes the first fee LeagueApps has, and the
+  team fee came first. On a club team the team fee is what a coach pays to enter the whole team, so Green Warriors
+  Soccer's U12 Pre-Nal showed $665 and U12 EDP White $750, where LeagueApps' own widget had shown the free agent fee
+  ($750 and $3,300). Club teams now read the free agent fee, then the player fee, then the individual fee, with the
+  team fee last (still shown when it is the only fee). Leagues, tournaments, camps, clinics, classes and events keep
+  the old order, because there whole teams register. Pages pick this up at their next feed refresh.
+- `tests/programs-clubteam-price-test.php` (11 checks, Green Warriors' own fee values).
+
+---
+
 ## [1.23.0] - 2026-12-03
 MINOR: the LeagueApps Calendar keeps the last three months, so visitors can look back and every team stays in the
 team menu.
