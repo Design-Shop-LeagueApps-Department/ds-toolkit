@@ -233,7 +233,10 @@ class DS_Team_Detail_Module extends FLBuilderModule {
 		$cls = 'ds-teamdetail' . ( $has_img ? ' ds-teamdetail--hasimg' : '' );
 		echo '<div class="' . esc_attr( $cls ) . '">';
 		if ( $has_img ) {
-			echo '<div class="ds-teamdetail-media"><img src="' . esc_url( $img ) . '" alt="' . esc_attr( get_the_title( $pid ) ) . '" loading="lazy" /></div>';
+			// The alt text saved on the photo in the Media Library; the team's title only when it has none (#368).
+			$alt = trim( (string) get_post_meta( (int) get_post_thumbnail_id( $pid ), '_wp_attachment_image_alt', true ) );
+			if ( '' === $alt ) { $alt = get_the_title( $pid ); }
+			echo '<div class="ds-teamdetail-media"><img src="' . esc_url( $img ) . '" alt="' . esc_attr( $alt ) . '" loading="lazy" /></div>';
 		}
 		echo '<div class="ds-teamdetail-main">' . $out . '</div>';
 		echo '</div>';

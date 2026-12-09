@@ -4,6 +4,19 @@ All notable changes to DS Toolkit are documented here.
 
 ---
 
+## [1.23.2] - 2026-12-08
+PATCH: the Team Detail photo's alt is the alt text saved on the image.
+
+### Fixed
+- **Team photos read only the team's name to screen readers.** The LeagueApps Team Detail block printed the team's
+  title as the photo's alt and ignored the alt text saved on the image in the Media Library, with no setting to change
+  it (issue #368). On bakesbaseball.com the 7U photo read "7U" where its Media Library alt describes the players under
+  the Brewed to Win sign; 8U and 14U the same. The photo now uses the image's own alt text, and the team's title only
+  when the image has none. Nothing to resave: pages show it once their cache clears.
+- `tests/team-detail-photo-alt-test.php` (6 checks on the rendered photo; 3 fail without the fix).
+
+---
+
 ## [1.23.1] - 2026-12-05
 PATCH: LeagueApps Programs show a club team's per-player fee, not the team entry fee.
 
