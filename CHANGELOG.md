@@ -4,6 +4,20 @@ All notable changes to DS Toolkit are documented here.
 
 ---
 
+## [1.24.1] - 2026-12-11
+PATCH: a phone menu link to a section of the page you are on closes the menu.
+
+### Fixed
+- **Phone menu links to a section of the same page looked dead.** On absolutevb.com the AVC North links (AVC North
+  Programs, Facility, 2026-27 teams, North staff) point at sections of /avc-north/. From another page they worked; on
+  /avc-north/ itself the page scrolled behind the menu and the menu stayed open, so a tap looked like it did nothing
+  (partner screen recording, 2026-12-10). The menu now closes and the page shows the section, in every phone layout
+  (drill-down, accordion, off-canvas). Links to other pages, rows that open a submenu and new-tab clicks behave as
+  before. Nothing to resave: pages pick it up once their cache clears.
+- `tests/ds-menu-same-page-anchor-test.php` (11 checks, plus 8 URL cases when node is installed).
+
+---
+
 ## [1.24.0] - 2026-12-11
 MINOR: LeagueApps Programs show early bird, regular and late pricing, the processing fee, and the rest of the hosted
 widget's columns.

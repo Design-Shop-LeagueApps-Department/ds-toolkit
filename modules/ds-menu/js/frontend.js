@@ -35,6 +35,19 @@
 		slide( panelOf( li ), willOpen );
 	}
 
+	// True when the link only moves to a section of the page already open
+	// (/avc-north/#facility while on /avc-north/). The browser treats that as a
+	// hash change, not a page load, so nothing else would close the overlay.
+	// Compared exactly as the browser does: any other path or query string loads
+	// a new page, which closes the overlay by itself.
+	function isSamePageSection( a ) {
+		if ( a.hash.length < 2 ) { return false; }
+		var here = window.location.href;
+		var hashAt = here.indexOf( '#' );
+		if ( -1 !== hashAt ) { here = here.slice( 0, hashAt ); }
+		return a.href.slice( 0, a.href.length - a.hash.length ) === here;
+	}
+
 	/* ---------------- Drill-down drawer (Mobile Menu Style = drill) ----------------
 	   Panels are built at open time from the RENDERED WP-menu markup, so the drawer
 	   always mirrors Appearance → Menus (nothing duplicated server-side). One level
@@ -361,6 +374,20 @@
 				if ( e.target === wrap && wrap.classList.contains( 'ds-menu-open' ) ) { open( false ); }
 			} );
 		}
+
+		/* A menu link to a section of the page already open scrolled the page BEHIND
+		   the overlay and left the overlay up, so the tap looked dead (absolutevb.com
+		   AVC North links, 2026-12-10). Close the overlay here; the browser then
+		   scrolls to the section as usual. A parent row that opens its submenu has
+		   already called preventDefault and is skipped, and so is a new-tab click. */
+		wrap.addEventListener( 'click', function ( e ) {
+			if ( e.defaultPrevented || ! wrap.classList.contains( 'ds-menu-open' ) ) { return; }
+			if ( 0 !== e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey ) { return; }
+			var a = e.target.closest ? e.target.closest( 'a[href]' ) : null;
+			if ( ! a || ! wrap.contains( a ) ) { return; }
+			if ( a.target && '_self' !== a.target ) { return; }
+			if ( isSamePageSection( a ) ) { open( false ); }
+		} );
 
 		if ( ! isDrill ) {
 			// The +/- icon toggles its submenu.
