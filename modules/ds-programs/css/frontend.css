@@ -367,6 +367,15 @@
 	margin-top: auto;
 }
 .ds-programs-card-price { font-size: 20px; font-weight: 800; line-height: 1; }
+/* Price with early bird / late pricing and the processing fee (1.24.0): the amount stays the strong part, the fee and
+   "Regular pricing · 4 days left" are smaller notes in the row's own colour, so they follow the module's text colours. */
+.ds-programs-price { display: inline-block; line-height: 1.3; }
+.ds-programs-price-fee { font-size: .8em; font-weight: 400; white-space: nowrap; }
+.ds-programs-price-tier { display: block; margin-top: 2px; font-size: .8em; font-weight: 400; }
+.ds-programs-price-left:not([hidden])::before { content: " · "; }
+.ds-programs-card-price .ds-programs-price-fee,
+.ds-programs-card-price .ds-programs-price-tier { font-size: 13px; }
+.ds-programs-card-price .ds-programs-price-tier { margin-top: 4px; }
 .ds-programs-card-action { margin-left: auto; }
 .ds-programs-card .ds-programs-btn { display: inline-block; }
 .ds-programs-card.is-soldout .ds-programs-card-price,

@@ -4,6 +4,28 @@ All notable changes to DS Toolkit are documented here.
 
 ---
 
+## [1.24.0] - 2026-12-11
+MINOR: LeagueApps Programs show early bird, regular and late pricing, the processing fee, and the rest of the hosted
+widget's columns.
+
+### Added
+- **Early bird / regular / late pricing.** LeagueApps' own widget showed "$219.00 +3% Processing Fee, Regular
+  Pricing, 4 days left" for Core 5 Flag Football; the Programs block showed one flat fee. The feed carries every tier
+  when a program has them (early, regular and late fee, the date each starts, and the percentage processing fee), so
+  the Price cell now shows today's price, the processing fee, which price it is and the days until the next one.
+  Core 5 on 2026-12-11: "$219 +3% Processing Fee / Regular pricing, 4 days left", the same as their widget. The price
+  moves on by itself on the day it changes, also on a cached page. A program with no tiers looks as before. New
+  settings under What to show: Price tiers (today's price only, or with the tier and days left) and Processing fee
+  (show or hide). A Price set in Field mapping wins and hides the tier line.
+- **The hosted widget's other columns.** Registration End Date (Core 5's widget used it; a close at 00:00 Eastern
+  shows the day before, 01/24/2027, as the widget does), Time, Age, Player / Free Agent / Team Spots Left, Max
+  Players / Free Agents / Teams, Team Price, Team Player Price, Program Code, and Site (also a filter). A partner moving
+  off the hosted widget now finds every column it offered except Logo, which arrives with the Programs List layout.
+- `tests/programs-price-tiers-test.php` (31 checks with Core 5's own fees and dates; passes in UTC, New York, Los
+  Angeles, Honolulu and Manila).
+
+---
+
 ## [1.23.2] - 2026-12-08
 PATCH: the Team Detail photo's alt is the alt text saved on the image.
 
