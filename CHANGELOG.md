@@ -4,6 +4,17 @@ All notable changes to DS Toolkit are documented here.
 
 ---
 
+## [1.24.2] - 2026-12-11
+PATCH: the processing fee gets its own line under the price.
+
+### Changed
+- **The price, the processing fee and the price tier each sit on their own line.** In a narrow Price column
+  "$259 +3% Processing Fee" wrapped and pushed the amount off its line, so the cell read "+3% Processing Fee / Late
+  pricing" with the price hard to find. Now: "$259", then "+3% Processing Fee", then "Late pricing", in the table, the
+  phone cards and the Cards layout.
+
+---
+
 ## [1.24.1] - 2026-12-11
 PATCH: a phone menu link to a section of the page you are on closes the menu.
 
@@ -15,17 +26,6 @@ PATCH: a phone menu link to a section of the page you are on closes the menu.
   (drill-down, accordion, off-canvas). Links to other pages, rows that open a submenu and new-tab clicks behave as
   before. Nothing to resave: pages pick it up once their cache clears.
 - `tests/ds-menu-same-page-anchor-test.php` (11 checks, plus 8 URL cases when node is installed).
-
----
-
-## [1.24.2] - 2026-12-11
-PATCH: the processing fee gets its own line under the price.
-
-### Changed
-- **The price, the processing fee and the price tier each sit on their own line.** In a narrow Price column
-  "$259 +3% Processing Fee" wrapped and pushed the amount off its line, so the cell read "+3% Processing Fee / Late
-  pricing" with the price hard to find. Now: "$259", then "+3% Processing Fee", then "Late pricing", in the table, the
-  phone cards and the Cards layout.
 
 ---
 
