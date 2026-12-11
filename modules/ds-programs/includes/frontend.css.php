@@ -371,6 +371,9 @@ $m[] = ".ds-programs-table tbody tr:nth-child(even):not(.is-hidden){background-c
 // overflow-wrap: a long unbroken value (an email, a URL) breaks instead of pushing the card wider than the phone.
 $m[] = ".ds-programs-table .ds-programs-td{display:flex;justify-content:space-between;align-items:baseline;gap:16px;width:auto;padding:5px 0;white-space:normal;text-align:left;border:0;overflow-wrap:anywhere;}";
 $m[] = ".ds-programs-table .ds-programs-td:empty{display:none;}";
+// 1.24.2: the price is three lines (amount, processing fee, tier); the value sits at the card's right edge, so its
+// lines line up on that edge too, or the amount floats left of the fee under it.
+$m[] = ".ds-programs-table .ds-programs-td .ds-programs-price{text-align:right;}";
 $lbl = array( 'content:attr(data-label)', 'flex:0 0 auto', 'font-weight:700', 'letter-spacing:.03em' );
 $lbl[] = 'font-size:' . ( $px( 'mob_label_size' ) ?: '12px' );
 $lbl[] = ( 'none' === $st( 'mob_label_case', 'upper' ) ) ? 'text-transform:none' : 'text-transform:uppercase';
