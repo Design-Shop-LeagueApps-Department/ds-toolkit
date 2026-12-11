@@ -116,12 +116,12 @@ $cell = function ( $key, $r ) use ( $btn_text, $btn_full, $btn_canc, $full_mode,
 	$v = trim( (string) ( $r[ $key ] ?? '' ) );
 	// A cancelled session has no places to take, so never print "15 spots left"
 	// beside a Cancelled label - that is the same false advertisement as the button.
-	if ( 'spots' === $key && ! empty( $r['canceled'] ) ) {
+	if ( in_array( $key, array( 'spots', 'playerSpots', 'freeAgentSpots', 'teamSpots' ), true ) && ! empty( $r['canceled'] ) ) {
 		return '<span class="ds-programs-dash" aria-label="' . esc_attr__( 'Not applicable', 'ds-toolkit' ) . '">&mdash;</span>';
 	}
 	// LeagueApps leaves spots blank when a program has no cap; say so rather
 	// than leaving a hole next to rows that show a number.
-	if ( '' === $v && 'spots' === $key ) {
+	if ( '' === $v && in_array( $key, array( 'spots', 'playerSpots', 'freeAgentSpots', 'teamSpots' ), true ) ) {
 		return '<span class="ds-programs-dash" aria-label="' . esc_attr__( 'Not limited', 'ds-toolkit' ) . '">&mdash;</span>';
 	}
 	$link = ( ! empty( $r['programUrl'] ) && 'yes' === ( $this->settings->link_program ?? 'no' ) );
@@ -159,12 +159,20 @@ $sort_val = function ( $key, $r ) {
 		case 'days':      return array( '' === $r['days'] ? 99 : DS_Programs_Data::day_rank( explode( ',', $r['days'] )[0] ), 'num' );
 		case 'price':     return array( '' === $r['price'] ? 0 : (float) preg_replace( '/[^\d.]/', '', $r['price'] ), 'num' );
 		case 'spots':     return array( '' === $r['spots'] ? 999999 : (int) $r['spots'], 'num' );
+		case 'regEnd':    return array( (int) ( $r['regEndTs'] ?? 0 ), 'num' );
+		case 'playerSpots': case 'freeAgentSpots': case 'teamSpots':
+			return array( '' === (string) ( $r[ $key ] ?? '' ) ? 999999 : (int) $r[ $key ], 'num' );
+		case 'maxPlayers': case 'maxFreeAgents': case 'maxTeams':
+			return array( (int) ( $r[ $key ] ?? 0 ), 'num' );
+		case 'teamPrice': case 'teamPlayerPrice':
+			return array( '' === (string) ( $r[ $key ] ?? '' ) ? 0 : (float) preg_replace( '/[^\d.]/', '', $r[ $key ] ), 'num' );
+		case 'age':       return array( (int) ( $r['age'] ?? 0 ), 'num' );
 		case 'register':  return array( ! empty( $r['canceled'] ) ? 2 : ( ! empty( $r['soldOut'] ) ? 1 : 0 ), 'num' );
 		default:          return array( strtolower( trim( (string) ( $r[ $key ] ?? '' ) ) ), 'text' );
 	}
 };
 $col_types = array();
-foreach ( $cols as $ckey => $c ) { $col_types[ $ckey ] = $sort_val( $ckey, array( 'startTs' => 0, 'endTs' => 0, 'month' => '', 'ageGroup' => '', 'days' => '', 'price' => '', 'spots' => '', 'soldOut' => false, 'canceled' => false ) )[1]; }
+foreach ( $cols as $ckey => $c ) { $col_types[ $ckey ] = $sort_val( $ckey, array( 'startTs' => 0, 'endTs' => 0, 'regEndTs' => 0, 'month' => '', 'ageGroup' => '', 'days' => '', 'price' => '', 'spots' => '', 'soldOut' => false, 'canceled' => false ) )[1]; }
 
 /** Row index of each main program listed with its sub-programs, by program id. */
 $parent_i = array();

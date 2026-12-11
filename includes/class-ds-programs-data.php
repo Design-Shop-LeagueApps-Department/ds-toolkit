@@ -178,6 +178,22 @@ class DS_Programs_Data {
 			'price'       => array( 'label' => __( 'Price', $t ),              'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural', 'align' => 'right', 'nowrap' => true ),
 			'spots'       => array( 'label' => __( 'Spots Left', $t ),         'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural', 'align' => 'center', 'nowrap' => true ),
 			'register'    => array( 'label' => __( 'Register Button', $t ),    'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural', 'align' => 'right' ),
+			// 1.24.0: the rest of the columns LeagueApps' own widget offered (its Columns tab), so a partner moving
+			// off the hosted widget keeps every column they used. Core 5 Flag Football's widget showed Registration
+			// End Date, which the module had no column for.
+			'regEnd'          => array( 'label' => __( 'Registration End Date', $t ), 'all' => '',                       'column' => true,  'filter' => false, 'sort' => 'natural', 'nowrap' => true ),
+			'time'            => array( 'label' => __( 'Time', $t ),               'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural' ),
+			'age'             => array( 'label' => __( 'Age', $t ),                'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural', 'nowrap' => true ),
+			'playerSpots'     => array( 'label' => __( 'Player Spots Left', $t ),  'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural', 'align' => 'center', 'nowrap' => true ),
+			'freeAgentSpots'  => array( 'label' => __( 'Free Agent Spots Left', $t ), 'all' => '',                         'column' => true,  'filter' => false, 'sort' => 'natural', 'align' => 'center', 'nowrap' => true ),
+			'teamSpots'       => array( 'label' => __( 'Team Spots Left', $t ),    'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural', 'align' => 'center', 'nowrap' => true ),
+			'maxPlayers'      => array( 'label' => __( 'Max Players', $t ),        'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural', 'align' => 'center', 'nowrap' => true ),
+			'maxFreeAgents'   => array( 'label' => __( 'Max Free Agents', $t ),    'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural', 'align' => 'center', 'nowrap' => true ),
+			'maxTeams'        => array( 'label' => __( 'Max Teams', $t ),          'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural', 'align' => 'center', 'nowrap' => true ),
+			'teamPrice'       => array( 'label' => __( 'Team Price', $t ),         'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural', 'align' => 'right', 'nowrap' => true ),
+			'teamPlayerPrice' => array( 'label' => __( 'Team Player Price', $t ),  'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural', 'align' => 'right', 'nowrap' => true ),
+			'code'            => array( 'label' => __( 'Program Code', $t ),       'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural' ),
+			'site'            => array( 'label' => __( 'Site', $t ),               'all' => __( 'All Sites', $t ),         'column' => true,  'filter' => true,  'sort' => 'natural' ),
 		);
 		return $c;
 	}
@@ -656,6 +672,18 @@ class DS_Programs_Data {
 			return $master ? trim( (string) ( $master[ $field ] ?? '' ) ) : '';
 		};
 
+		// A number from the row, then its main program (null when LeagueApps sent none).
+		$num = function ( $field ) use ( $row, $master ) {
+			$v = $row[ $field ] ?? ( $master[ $field ] ?? null );
+			return is_numeric( $v ) ? (float) $v : null;
+		};
+		$count = function ( $field ) use ( $num ) {
+			$v = $num( $field );
+			return null === $v ? '' : (string) max( 0, (int) $v );
+		};
+		$reg_end_ms = $num( 'endRegistrationTime' );
+		$reg_end    = $reg_end_ms ? (int) floor( $reg_end_ms / 1000 ) : 0;
+
 		$own_name = trim( (string) ( $row['name'] ?? '' ) );
 		$start    = (int) ( $row['startTime'] ?? ( $master['startTime'] ?? 0 ) );
 		$end      = (int) ( $row['endTime'] ?? ( $master['endTime'] ?? 0 ) );
@@ -774,6 +802,20 @@ class DS_Programs_Data {
 			'priceTiers' => $children ? array() : self::price_tiers( $row, $master ),
 			'priceFee'   => self::processing_fee( $row, $master ),
 			'spots'      => $spots,
+			'regEndTs'        => $reg_end,
+			'regEnd'          => self::date_one( $reg_end, $format['date'] ?? 'numeric' ),
+			'time'            => $inherit( 'scheduleTimes' ),
+			'age'             => self::age_range( $num( 'minAgeLimit' ), $num( 'maxAgeLimit' ) ),
+			'playerSpots'     => $count( 'remainingPlayers' ),
+			'freeAgentSpots'  => $count( 'remainingFreeAgents' ),
+			'teamSpots'       => $count( 'remainingTeamCount' ),
+			'maxPlayers'      => $count( 'maxPlayersCount' ),
+			'maxFreeAgents'   => $count( 'maxFreeAgentsCount' ),
+			'maxTeams'        => '' !== $count( 'maxTeamsCount' ) ? $count( 'maxTeamsCount' ) : $count( 'maxTeamCount' ),
+			'teamPrice'       => null !== $num( 'teamFee' ) && $num( 'teamFee' ) > 0 ? self::money( $num( 'teamFee' ) ) : '',
+			'teamPlayerPrice' => null !== $num( 'teamIndividualFee' ) && $num( 'teamIndividualFee' ) > 0 ? self::money( $num( 'teamIndividualFee' ) ) : '',
+			'code'            => $inherit( 'integrationCode' ),
+			'site'            => (string) ( $row['_label'] ?? '' ),
 			'registerUrl'=> self::url( (string) ( $row['registerUrlHtml'] ?? '' ) ) ?: self::url( (string) ( $row['programUrlHtml'] ?? '' ) ),
 			'programUrl' => self::url( (string) ( $row['programUrlHtml'] ?? '' ) ),
 			// In-season links the hosted widget showed beside (or instead of) Sign Up.
@@ -947,6 +989,16 @@ class DS_Programs_Data {
 			if ( is_numeric( $v ) && $v > 0 ) { return array( $f, (float) $v ); }
 		}
 		return array( null, null );
+	}
+
+	/** "8-10", "8+", "Up to 12", or '' from LeagueApps' age limits. */
+	public static function age_range( $min, $max ) {
+		$min = ( null !== $min && $min > 0 ) ? (int) $min : 0;
+		$max = ( null !== $max && $max > 0 ) ? (int) $max : 0;
+		if ( $min && $max ) { return $min === $max ? (string) $min : $min . '-' . $max; }
+		if ( $min ) { return $min . '+'; }
+		/* translators: %d: an age */
+		return $max ? sprintf( __( 'Up to %d', 'ds-toolkit' ), $max ) : '';
 	}
 
 	public static function money( $v ) {

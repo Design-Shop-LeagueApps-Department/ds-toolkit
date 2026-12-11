@@ -94,7 +94,7 @@
 			if (sortSel) {
 				Array.prototype.forEach.call(sortSel.options, function (o) {
 					var k = o.value.split(':')[0];
-					if (k && !types[k]) { types[k] = /^(dateRange|startDate|endDate|month|ageGroup|days|price|spots)$/.test(k) ? 'num' : 'text'; }
+					if (k && !types[k]) { types[k] = /^(dateRange|startDate|endDate|month|ageGroup|days|price|spots|regEnd|age|playerSpots|freeAgentSpots|teamSpots|maxPlayers|maxFreeAgents|maxTeams|teamPrice|teamPlayerPrice)$/.test(k) ? 'num' : 'text'; }
 				});
 			}
 

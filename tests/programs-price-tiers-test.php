@@ -125,6 +125,24 @@ $o = DS_Programs_Data::get( array( $site ), array( 'price' => 'sponsor' ) )['pro
 chk( 'mapping replaces the price', $o['price'] ?? null, '$300 all in' );
 chk( 'and drops the tiers, so the line under it never contradicts it', $o['priceTiers'] ?? null, array() );
 
+echo "the widget's other columns (1.24.0)\n";
+$GLOBALS['tr'] = array();
+$cols_row = $p( '15U Open Division', array( 'freeAgentFee' => 219.0, 'teamFee' => 1500.0, 'teamIndividualFee' => 175.5, 'endRegistrationTime' => 1800853200000,
+	'scheduleTimes' => '6:00 PM - 9:00 PM', 'minAgeLimit' => 13, 'maxAgeLimit' => 15, 'remainingPlayers' => 12, 'remainingFreeAgents' => 0, 'remainingTeamCount' => 3,
+	'maxPlayersCount' => 40, 'maxFreeAgentsCount' => 10, 'maxTeamsCount' => 8, 'integrationCode' => 'ANTH-W27-15U' ) );
+$GLOBALS['http'] = array( array( 'code' => 200, 'body' => json_encode( array( $cols_row ) ), 'headers' => array() ) );
+$c = DS_Programs_Data::get( array( $site ) )['programs'][0] ?? array();
+chk( 'Registration End Date (Core 5 widget column)', $c['regEnd'] ?? null, date( 'm/d/Y', 1800853200 ) );
+chk( 'Time', $c['time'] ?? null, '6:00 PM - 9:00 PM' );
+chk( 'Age', $c['age'] ?? null, '13-15' );
+chk( 'Player / Free Agent / Team spots left, apart', array( $c['playerSpots'] ?? null, $c['freeAgentSpots'] ?? null, $c['teamSpots'] ?? null ), array( '12', '0', '3' ) );
+chk( 'Max Players / Free Agents / Teams', array( $c['maxPlayers'] ?? null, $c['maxFreeAgents'] ?? null, $c['maxTeams'] ?? null ), array( '40', '10', '8' ) );
+chk( 'Team Price and Team Player Price', array( $c['teamPrice'] ?? null, $c['teamPlayerPrice'] ?? null ), array( '$1,500', '$175.50' ) );
+chk( 'Program Code and Site', array( $c['code'] ?? null, $c['site'] ?? null ), array( 'ANTH-W27-15U', 'Core 5' ) );
+chk( 'age shapes', array( DS_Programs_Data::age_range( 8, null ), DS_Programs_Data::age_range( null, 12 ), DS_Programs_Data::age_range( 10, 10 ), DS_Programs_Data::age_range( null, null ) ), array( '8+', 'Up to 12', '10', '' ) );
+$opts = DS_Programs_Data::column_options();
+chk( 'every new column can be picked', count( array_intersect( array( 'regEnd', 'time', 'age', 'playerSpots', 'freeAgentSpots', 'teamSpots', 'maxPlayers', 'maxFreeAgents', 'maxTeams', 'teamPrice', 'teamPlayerPrice', 'code', 'site' ), array_keys( $opts ) ) ), 13 );
+
 echo "the script\n";
 $js = file_get_contents( __DIR__ . '/../modules/ds-programs/js/frontend.js' );
 chk( 'moves to the next price on a cached page (data-ds-tiers)', false !== strpos( $js, "querySelectorAll('[data-ds-tiers]')" ), true );
