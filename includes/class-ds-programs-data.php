@@ -803,7 +803,9 @@ class DS_Programs_Data {
 			'priceFee'   => self::processing_fee( $row, $master ),
 			'spots'      => $spots,
 			'regEndTs'        => $reg_end,
-			'regEnd'          => self::date_one( $reg_end, $format['date'] ?? 'numeric' ),
+			// LeagueApps closes registration at midnight at the START of the day after the last one (Core 5:
+			// 2027-01-25 00:00 for a widget that read 01/24/2027), so a midnight close shows the day before.
+			'regEnd'          => self::date_one( self::reg_last_day( $reg_end ), $format['date'] ?? 'numeric' ),
 			'time'            => $inherit( 'scheduleTimes' ),
 			'age'             => self::age_range( $num( 'minAgeLimit' ), $num( 'maxAgeLimit' ) ),
 			'playerSpots'     => $count( 'remainingPlayers' ),
@@ -989,6 +991,18 @@ class DS_Programs_Data {
 			if ( is_numeric( $v ) && $v > 0 ) { return array( $f, (float) $v ); }
 		}
 		return array( null, null );
+	}
+
+	/**
+	 * A time on the last day registration is open. LeagueApps times are Eastern wall clock (the Calendar reads them
+	 * the same way), so a close at 00:00 Eastern means the day before was the last one. 06:00 Eastern that day reads as
+	 * that date in every site time zone from Hawaii to New Zealand, as the other dates do.
+	 */
+	public static function reg_last_day( $ts ) {
+		if ( ! $ts ) { return 0; }
+		$et = new DateTime( '@' . (int) $ts );
+		$et->setTimezone( new DateTimeZone( 'America/New_York' ) );
+		return '00:00:00' === $et->format( 'H:i:s' ) ? (int) $ts - 18 * HOUR_IN_SECONDS : (int) $ts;
 	}
 
 	/** "8-10", "8+", "Up to 12", or '' from LeagueApps' age limits. */

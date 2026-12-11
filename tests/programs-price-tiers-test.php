@@ -12,7 +12,7 @@ if ( 'cli' !== PHP_SAPI ) { exit; } // a WP-CLI / php script: does nothing over 
  * percentageProcessingFee, and leaves the keys out when a program has no tiers. Fees below are Core 5's own.
  */
 define('ABSPATH', '/tmp/fake-wp/');
-define('MINUTE_IN_SECONDS', 60); define('DAY_IN_SECONDS', 86400);
+define('MINUTE_IN_SECONDS', 60); define('HOUR_IN_SECONDS', 3600); define('DAY_IN_SECONDS', 86400);
 
 $GLOBALS['tr'] = array();
 $GLOBALS['http'] = array();
@@ -132,7 +132,12 @@ $cols_row = $p( '15U Open Division', array( 'freeAgentFee' => 219.0, 'teamFee' =
 	'maxPlayersCount' => 40, 'maxFreeAgentsCount' => 10, 'maxTeamsCount' => 8, 'integrationCode' => 'ANTH-W27-15U' ) );
 $GLOBALS['http'] = array( array( 'code' => 200, 'body' => json_encode( array( $cols_row ) ), 'headers' => array() ) );
 $c = DS_Programs_Data::get( array( $site ) )['programs'][0] ?? array();
-chk( 'Registration End Date (Core 5 widget column)', $c['regEnd'] ?? null, date( 'm/d/Y', 1800853200 ) );
+chk( 'Registration End Date (Core 5 widget column; 00:00 ET on the 25th = through the 24th)', $c['regEnd'] ?? null, '01/24/2027' );
+$GLOBALS['tr'] = array();
+$mid = ( new DateTime( '2027-01-25 00:00:00', new DateTimeZone( 'America/New_York' ) ) )->getTimestamp();
+$GLOBALS['http'] = array( array( 'code' => 200, 'body' => json_encode( array( array_merge( $cols_row, array( 'endRegistrationTime' => $mid * 1000 ) ) ) ), 'headers' => array() ) );
+$c2 = DS_Programs_Data::get( array( $site ) )['programs'][0] ?? array();
+chk( 'a midnight close shows the last day to register (Core 5: 01/24/2027, as the widget)', $c2['regEnd'] ?? null, '01/24/2027' );
 chk( 'Time', $c['time'] ?? null, '6:00 PM - 9:00 PM' );
 chk( 'Age', $c['age'] ?? null, '13-15' );
 chk( 'Player / Free Agent / Team spots left, apart', array( $c['playerSpots'] ?? null, $c['freeAgentSpots'] ?? null, $c['teamSpots'] ?? null ), array( '12', '0', '3' ) );
