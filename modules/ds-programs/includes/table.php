@@ -48,7 +48,44 @@ if ( $unavail ) {
 $none_txt  = trim( (string) ( $s->none_text ?? '' ) ) ?: __( 'No programs match those filters.', 'ds-toolkit' );
 
 /** Cell content for one column. Everything is escaped here. */
-$cell = function ( $key, $r ) use ( $btn_text, $btn_full, $btn_canc, $full_mode, $cols, $season, $sched_txt, $stand_txt ) {
+// Price: the fee a family pays today, "+3% Processing Fee", and with early bird / late pricing which price it is and
+// how many days until it changes, like LeagueApps' own widget. The tiers ride along in data-ds-tiers so
+// js/frontend.js can move to the next price on a page served from a long page cache (1.24.0).
+$show_tier = 'no' !== ( $s->price_tiers ?? 'yes' );
+$show_fee  = 'no' !== ( $s->price_fee ?? 'yes' );
+$tier_txt  = array(
+	'early'   => __( 'Early bird pricing', 'ds-toolkit' ),
+	'regular' => __( 'Regular pricing', 'ds-toolkit' ),
+	'late'    => __( 'Late pricing', 'ds-toolkit' ),
+);
+$price_html = function ( $r ) use ( $show_tier, $show_fee, $tier_txt ) {
+	$amt = trim( (string) ( $r['price'] ?? '' ) );
+	if ( '' === $amt ) { return ''; }
+	$out  = '<span class="ds-programs-price-amt">' . esc_html( $amt ) . '</span>';
+	$fee  = (string) ( $r['priceFee'] ?? '' );
+	if ( $show_fee && '' !== $fee ) {
+		/* translators: %s: a percentage such as 3% */
+		$out .= ' <span class="ds-programs-price-fee">' . esc_html( sprintf( __( '+%s Processing Fee', 'ds-toolkit' ), $fee ) ) . '</span>';
+	}
+	$tiers = $show_tier ? (array) ( $r['priceTiers'] ?? array() ) : array();
+	if ( ! $tiers ) { return '<span class="ds-programs-price">' . $out . '</span>'; }
+	$cur  = DS_Programs_Data::tier_now( $tiers );
+	$next = $tiers[ $cur + 1 ]['from'] ?? 0;
+	$left = $next ? (int) ceil( ( $next - time() ) / DAY_IN_SECONDS ) : 0;
+	$data = array();
+	foreach ( $tiers as $t ) {
+		$data[] = array( DS_Programs_Data::money( $t['amount'] ), $tier_txt[ $t['key'] ] ?? '', (int) $t['from'] );
+	}
+	$out .= '<span class="ds-programs-price-tier"><span data-ds-tier-name>' . esc_html( $tier_txt[ $tiers[ $cur ]['key'] ] ?? '' ) . '</span>';
+	/* translators: %d: number of days until the price changes */
+	$out .= '<span class="ds-programs-price-left" data-ds-tier-left' . ( $left > 0 ? '' : ' hidden' ) . '>' . esc_html( sprintf( _n( '%d day left', '%d days left', max( 1, $left ), 'ds-toolkit' ), max( 1, $left ) ) ) . '</span></span>';
+	return '<span class="ds-programs-price" data-ds-tiers="' . esc_attr( wp_json_encode( $data ) ) . '" data-one="' . esc_attr__( '%d day left', 'ds-toolkit' ) . '" data-many="' . esc_attr__( '%d days left', 'ds-toolkit' ) . '">' . $out . '</span>';
+};
+
+$cell = function ( $key, $r ) use ( $btn_text, $btn_full, $btn_canc, $full_mode, $cols, $season, $sched_txt, $stand_txt, $price_html ) {
+	if ( 'price' === $key ) {
+		return $price_html( $r );
+	}
 	if ( 'register' === $key ) {
 		// The program's LeagueApps page, not the checkout form. See DS_Programs_Data::button_url().
 		$url = DS_Programs_Data::button_url( $r );
@@ -241,7 +278,7 @@ $row_attrs = function ( $i, $r ) use ( $cols, $filters, $sortable, $sort_val, $r
 				<?php endif; ?>
 				<?php if ( $has_price || $has_btn ) : ?>
 				<div class="ds-programs-card-foot">
-					<?php if ( $has_price ) : ?><span class="ds-programs-card-price"><?php echo esc_html( $r['price'] ); ?></span><?php endif; ?>
+					<?php if ( $has_price ) : ?><span class="ds-programs-card-price"><?php echo $price_html( $r ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $price_html ?></span><?php endif; ?>
 					<?php if ( $has_btn ) : ?><span class="ds-programs-card-action"><?php echo $cell( 'register', $r ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $cell ?></span><?php endif; ?>
 				</div>
 				<?php endif; ?>

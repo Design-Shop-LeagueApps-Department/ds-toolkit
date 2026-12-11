@@ -297,6 +297,33 @@
 		});
 	}
 
+	/* Early bird / regular / late pricing (1.24.0): the server prints today's price, but a page can come from a
+	   long page cache, so the price, its name and the days left are worked out again here from data-ds-tiers
+	   ([amount, name, from (unix seconds)], oldest first). Without the script the printed price stays. */
+	function tiers(root) {
+		var now = Date.now() / 1000;
+		Array.prototype.forEach.call((root || document).querySelectorAll('[data-ds-tiers]'), function (el) {
+			var t;
+			try { t = JSON.parse(el.getAttribute('data-ds-tiers')); } catch (e) { return; }
+			if (!t || !t.length) { return; }
+			var cur = 0;
+			for (var i = 0; i < t.length; i++) { if (t[i][2] <= now) { cur = i; } }
+			var amt = el.querySelector('.ds-programs-price-amt');
+			if (amt) { amt.textContent = t[cur][0]; }
+			var name = el.querySelector('[data-ds-tier-name]');
+			if (name) { name.textContent = t[cur][1]; }
+			var left = el.querySelector('[data-ds-tier-left]');
+			if (!left) { return; }
+			var next = t[cur + 1];
+			if (!next) { left.hidden = true; return; }
+			var d = Math.max(1, Math.ceil((next[2] - now) / 86400));
+			left.textContent = (d === 1 ? el.getAttribute('data-one') : el.getAttribute('data-many')).replace('%d', d);
+			left.hidden = false;
+		});
+	}
+	var bootRows = boot;
+	boot = function () { tiers(document); bootRows(); };
+
 	if (document.readyState === 'loading') {
 		document.addEventListener('DOMContentLoaded', boot);
 	} else {

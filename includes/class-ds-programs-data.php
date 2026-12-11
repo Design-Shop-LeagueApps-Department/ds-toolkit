@@ -769,6 +769,10 @@ class DS_Programs_Data {
 			'format'     => $inherit( 'leagueFormat' ),
 			'sponsor'    => $inherit( 'sponsor' ),
 			'price'      => $children ? self::price_of_group( $row, $children ) : self::price( $row, $master ),
+			// Early bird / regular / late pricing and the processing fee, as LeagueApps' own widget shows them
+			// ("$219 +3% Processing Fee, Regular pricing, 4 days left"). Empty when the program has no tiers.
+			'priceTiers' => $children ? array() : self::price_tiers( $row, $master ),
+			'priceFee'   => self::processing_fee( $row, $master ),
 			'spots'      => $spots,
 			'registerUrl'=> self::url( (string) ( $row['registerUrlHtml'] ?? '' ) ) ?: self::url( (string) ( $row['programUrlHtml'] ?? '' ) ),
 			'programUrl' => self::url( (string) ( $row['programUrlHtml'] ?? '' ) ),
@@ -789,6 +793,9 @@ class DS_Programs_Data {
 			if ( 'description' === $source ) { $v = trim( wp_strip_all_tags( $v ) ); }
 			if ( 'scheduleDays' === $source ) { $v = self::days( $v ); }
 			$out[ $target ] = $v;
+		}
+		if ( ! empty( $overrides['price'] ) ) {
+			$out['priceTiers'] = array(); // a partner's own price field replaces the LeagueApps fee, tiers included
 		}
 
 		return $out;
@@ -848,8 +855,73 @@ class DS_Programs_Data {
 	}
 
 	private static function price( $row, $master ) {
-		$v = self::fee( $row, $master );
+		$v = self::current_fee( $row, $master );
 		return null === $v ? '' : self::money( $v );
+	}
+
+	/**
+	 * The fee a family pays today: the early bird or late price when LeagueApps has one for today,
+	 * otherwise the regular fee. Before 1.24.0 the module always showed the regular fee, so from the late
+	 * date on it showed less than families were charged (Core 5 Flag Football, Dec 2026: $219 shown,
+	 * $249 charged after 15 Dec).
+	 */
+	public static function current_fee( $row, $master, $now = null ) {
+		$tiers = self::price_tiers( $row, $master );
+		if ( $tiers ) {
+			$cur = self::tier_now( $tiers, $now );
+			return (float) $tiers[ $cur ]['amount'];
+		}
+		return self::fee( $row, $master );
+	}
+
+	/**
+	 * The program's price tiers, oldest first: array( key early|regular|late, amount, from (unix seconds) ).
+	 * Only when there are at least two tiers with a start date. The early and late fees pair with whichever
+	 * fee the module shows (freeAgentFee -> earlyFreeAgentFee / lateFreeAgentFee, and so on), and LeagueApps
+	 * leaves the keys out when a program has no tiers.
+	 */
+	public static function price_tiers( $row, $master ) {
+		list( $key, $base ) = self::fee_pick( $row, $master );
+		if ( null === $key ) { return array(); }
+		$get = function ( $k ) use ( $row, $master ) {
+			$v = $row[ $k ] ?? ( $master[ $k ] ?? null );
+			return is_numeric( $v ) ? (float) $v : null;
+		};
+		$early_amt = $get( 'early' . ucfirst( $key ) );
+		$late_amt  = $get( 'late' . ucfirst( $key ) );
+		$early_t   = $get( 'earlyRegistrationTime' );
+		$reg_t     = $get( 'regularRegistrationTime' );
+		$late_t    = $get( 'lateRegistrationTime' );
+		$tiers     = array();
+		if ( null !== $early_amt && $early_amt > 0 && $early_t ) {
+			$tiers[] = array( 'key' => 'early', 'amount' => $early_amt, 'from' => (int) floor( $early_t / 1000 ) );
+		}
+		if ( $reg_t || $tiers ) {
+			$tiers[] = array( 'key' => 'regular', 'amount' => $base, 'from' => (int) floor( ( $reg_t ?: $early_t ) / 1000 ) );
+		}
+		if ( null !== $late_amt && $late_amt > 0 && $late_t ) {
+			$tiers[] = array( 'key' => 'late', 'amount' => $late_amt, 'from' => (int) floor( $late_t / 1000 ) );
+		}
+		if ( count( $tiers ) < 2 ) { return array(); }
+		usort( $tiers, function ( $a, $b ) { return $a['from'] <=> $b['from']; } );
+		return $tiers;
+	}
+
+	/** Index of the tier that applies now: the last one that has started (the first before any has). */
+	public static function tier_now( array $tiers, $now = null ) {
+		$now = null === $now ? time() : (int) $now;
+		$cur = 0;
+		foreach ( $tiers as $i => $t ) {
+			if ( $t['from'] <= $now ) { $cur = $i; }
+		}
+		return $cur;
+	}
+
+	/** The percentage processing fee LeagueApps adds at checkout ("3%"), or ''. */
+	private static function processing_fee( $row, $master ) {
+		$v = $row['percentageProcessingFee'] ?? ( $master['percentageProcessingFee'] ?? null );
+		if ( ! is_numeric( $v ) || $v <= 0 ) { return ''; }
+		return rtrim( rtrim( number_format( (float) $v, 2, '.', '' ), '0' ), '.' ) . '%';
 	}
 
 	/**
@@ -861,18 +933,23 @@ class DS_Programs_Data {
 	 * team fee set showed $665 and $750 where the widget had shown $750 and $3,300.
 	 */
 	private static function fee( $row, $master ) {
+		return self::fee_pick( $row, $master )[1];
+	}
+
+	/** The fee field the module shows and its value: array( key, value ), or array( null, null ). */
+	private static function fee_pick( $row, $master ) {
 		$type  = strtoupper( (string) ( $row['type'] ?? ( $master['type'] ?? '' ) ) );
 		$order = 'CLUBTEAM' === $type
 			? array( 'freeAgentFee', 'teamIndividualFee', 'individualFee', 'fee', 'teamFee' )
 			: array( 'teamFee', 'freeAgentFee', 'teamIndividualFee', 'individualFee', 'fee' );
 		foreach ( $order as $f ) {
 			$v = $row[ $f ] ?? ( $master[ $f ] ?? null );
-			if ( is_numeric( $v ) && $v > 0 ) { return (float) $v; }
+			if ( is_numeric( $v ) && $v > 0 ) { return array( $f, (float) $v ); }
 		}
-		return null;
+		return array( null, null );
 	}
 
-	private static function money( $v ) {
+	public static function money( $v ) {
 		return '$' . ( floor( $v ) == $v ? number_format( $v ) : number_format( $v, 2 ) );
 	}
 
@@ -882,11 +959,11 @@ class DS_Programs_Data {
 	 * "$30-$60" when they differ), because the fee usually lives on the child.
 	 */
 	private static function price_of_group( $master, array $children ) {
-		$own = self::fee( $master, null );
+		$own = self::current_fee( $master, null );
 		if ( null !== $own ) { return self::money( $own ); }
 		$fees = array();
 		foreach ( $children as $c ) {
-			$v = is_array( $c ) ? self::fee( $c, null ) : null;
+			$v = is_array( $c ) ? self::current_fee( $c, $master ) : null;
 			if ( null !== $v ) { $fees[] = $v; }
 		}
 		if ( ! $fees ) { return ''; }
