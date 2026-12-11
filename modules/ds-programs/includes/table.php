@@ -78,7 +78,7 @@ $price_html = function ( $r ) use ( $show_tier, $show_fee, $tier_txt ) {
 	}
 	$out .= '<span class="ds-programs-price-tier"><span data-ds-tier-name>' . esc_html( $tier_txt[ $tiers[ $cur ]['key'] ] ?? '' ) . '</span>';
 	/* translators: %d: number of days until the price changes */
-	$out .= '<span class="ds-programs-price-left" data-ds-tier-left' . ( $left > 0 ? '' : ' hidden' ) . '>' . esc_html( sprintf( _n( '%d day left', '%d days left', max( 1, $left ), 'ds-toolkit' ), max( 1, $left ) ) ) . '</span></span>';
+	$out .= '<span class="ds-programs-price-left" data-ds-tier-left' . ( $left > 0 ? '>' . esc_html( sprintf( _n( '%d day left', '%d days left', $left, 'ds-toolkit' ), $left ) ) : ' hidden>' ) . '</span></span>';
 	return '<span class="ds-programs-price" data-ds-tiers="' . esc_attr( wp_json_encode( $data ) ) . '" data-one="' . esc_attr__( '%d day left', 'ds-toolkit' ) . '" data-many="' . esc_attr__( '%d days left', 'ds-toolkit' ) . '">' . $out . '</span>';
 };
 
