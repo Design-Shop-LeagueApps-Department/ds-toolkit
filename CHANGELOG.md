@@ -11,7 +11,7 @@ PATCH: the processing fee gets its own line under the price.
 - **The price, the processing fee and the price tier each sit on their own line.** In a narrow Price column
   "$259 +3% Processing Fee" wrapped and pushed the amount off its line, so the cell read "+3% Processing Fee / Late
   pricing" with the price hard to find. Now: "$259", then "+3% Processing Fee", then "Late pricing", in the table, the
-  phone cards and the Cards layout.
+  phone cards and the Cards layout. On phone cards the three lines line up on the right edge, as the other values do.
 
 ---
 
