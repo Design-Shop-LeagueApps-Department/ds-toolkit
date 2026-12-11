@@ -18,7 +18,7 @@ PATCH: a phone menu link to a section of the page you are on closes the menu.
 
 ---
 
-## [1.24.1] - 2026-12-11
+## [1.24.2] - 2026-12-11
 PATCH: the processing fee gets its own line under the price.
 
 ### Changed
