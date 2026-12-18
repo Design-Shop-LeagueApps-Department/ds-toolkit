@@ -4,6 +4,19 @@ All notable changes to DS Toolkit are documented here.
 
 ---
 
+## [1.24.3] - 2026-12-18
+PATCH: the Table module's Table data section shows again in Beaver Builder 2.12.
+
+### Fixed
+- **Table data hidden in the settings panel (EMERGENCY, issue #373).** With Beaver Builder 2.12, opening a Table
+  module's settings showed no Table data section (no source picker, no grid), so the table looked empty and could not
+  be edited. Found on Richmond County Baseball Club's commitments table (261 rows). Beaver Builder 2.12's Design System
+  script hides the settings section with the id `data`, which was this module's section. The section is now
+  `ds_table_data`. Nothing was lost: fields save under their own names, so every saved table opens with its rows.
+- `tests/bb-section-id-collision-test.php`: no module may register a section keyed `data` (fails without the fix).
+
+---
+
 ## [1.24.2] - 2026-12-11
 PATCH: the processing fee gets its own line under the price.
 
