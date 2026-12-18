@@ -519,7 +519,10 @@ FLBuilder::register_module( 'DS_Table_Module', array(
 	'content' => array(
 		'title'    => __( 'Table', 'ds-toolkit' ),
 		'sections' => array(
-			'data' => array(
+			// Not 'data': Beaver Builder 2.12's Design System script hides #fl-builder-settings-section-data on every
+			// module settings form it handles, which hid this whole section (source picker and grid) on RCBC (issue #373).
+			// Fields save by their own names, so the section key can change without touching saved tables.
+			'ds_table_data' => array(
 				'title'  => __( 'Table data', 'ds-toolkit' ),
 				'fields' => array(
 					'source'     => array(
