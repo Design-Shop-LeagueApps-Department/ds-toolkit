@@ -62,7 +62,7 @@ class DS_Features {
 	public static function layout() {
 		return array(
 			'security' => array( 'hide_fl_assistant', 'user_roles_enabled', 'disable_comments_enabled', 'admin_menu_tidy_enabled', 'bot_shield_enabled', 'origin_guard_enabled', 'tripwire_enabled', 'tripwire_hq_report' ),
-			'partner'  => array( 'enable_login_branding', 'design_academy_enabled', 'school_emblems_enabled', 'ds_builder_defaults_enabled' ),
+			'partner'  => array( 'enable_login_branding', 'site_hub_enabled', 'design_academy_enabled', 'school_emblems_enabled', 'ds_builder_defaults_enabled' ),
 			'modules'  => array(),
 			'site'     => array( 'theme_setting_enabled', 'home_templates_enabled', 'ds_global_heading_font_enabled', 'ds_social_card_enabled', 'page_banner_sync_enabled', 'image_optimization_enabled', 'ds_pattern_library_enabled', 'nested_order_enabled' ),
 			'dev'      => array( 'copyright_shortcode_enabled', 'ds_admin_bar_links_enabled', 'uabb_post_loop_fix_enabled', 'defender_flywheel_reset_fix_enabled', 'hummingbird_critical_fix_enabled', 'wpe_login_error_fix_enabled', 'acf_css_vars_enabled', 'getsubmenu_enabled', 'current_year_enabled', 'overlay_nav_enabled', 'forminator_email_partner_enabled', 'child_pages_enabled' ),
@@ -402,6 +402,13 @@ class DS_Features {
 					'academy_pinned_label' => array( 'type' => 'text', 'default' => 'How to Edit Your Website: A Beginner\'s Guide to WordPress & Beaver Builder', 'label' => 'Pinned course: title', 'help' => 'The "Start here" item at the top of the panel.' ),
 					'academy_pinned_url'   => array( 'type' => 'url', 'default' => 'https://designacademy.leagueapps.com/course/how-to-edit-your-website-a-beginners-guide-to-wordpress-beaverbuilder/', 'label' => 'Pinned course: link' ),
 				),
+			) ),
+
+			'site_hub_enabled' => self::feature( 'site-hub', 'DS_Site_Hub', array(
+				'admin_only' => true,
+				'default' => 1, 'default_bp' => 8, 'label' => 'Site Hub dashboard', 'icon' => 'dashboard', 'scope' => 'fleet',
+				'summary' => 'Replaces the WordPress dashboard with a Design Shop home screen: quick actions, recently updated, the site details, Design Academy and support.',
+				'more'    => '<p>Partners see only the hub. LeagueApps staff see the hub with the WordPress widgets underneath. Quick actions follow the admin menu, so the hub never offers a screen the user cannot open. Values still carried over from the blueprint (sample email, phone, address, socials, logo) are marked <em>Sample</em>. On by default from Launchpad 8.</p>',
 			) ),
 
 			'school_emblems_enabled' => self::feature( 'school-emblems', 'DS_School_Emblems', array(

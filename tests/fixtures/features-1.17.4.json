@@ -254,6 +254,11 @@
    "class": "DS_Design_Academy",
    "admin_only": true
   },
+  "site_hub_enabled": {
+   "file": "features/class-ds-site-hub.php",
+   "class": "DS_Site_Hub",
+   "admin_only": true
+  },
   "school_emblems_enabled": {
    "file": "features/class-ds-school-emblems.php",
    "class": "DS_School_Emblems"
@@ -613,6 +618,7 @@
   "audit 2026-11 item 25: tripwire_hq_report became a feature of its own (features/class-ds-hq-link.php, DS_HQ_Link), loaded last. Its default (1) is unchanged.",
   "audit 2026-11 item 32: the 14 blocks whose feature class only registered the block (carousel, cta, device, divider, heading, info-list, marquee, menu, orgstats, pathway, post-loop, social, table, team-detail) load through includes/class-ds-module-loader.php (DS_Module_Loader) with a \"block\" folder name. Same keys, same order, same defaults; min_blueprint unchanged.",
   "audit 2026-11 item 32: admin_menu_tidy_enabled, ds_pattern_library_enabled and design_academy_enabled carry admin_only (every hook they add is a wp-admin one), so the loader skips them outside wp-admin. Keys, order and defaults unchanged.",
-  "1.19.0: wpe_login_error_fix_enabled (features/class-ds-wpe-login-error-fix.php, DS_WPE_Login_Error_Fix), a WP Engine compatibility fix, default 1 on every generation: a failed login CAPTCHA for a real user was a critical error because wpe_refresh_user() turns the WP_Error into false (thestjamescamps.com, 2026-11-17)."
+  "1.19.0: wpe_login_error_fix_enabled (features/class-ds-wpe-login-error-fix.php, DS_WPE_Login_Error_Fix), a WP Engine compatibility fix, default 1 on every generation: a failed login CAPTCHA for a real user was a critical error because wpe_refresh_user() turns the WP_Error into false (thestjamescamps.com, 2026-11-17).",
+  "LP8 (feat/lp8-site-hub): site_hub_enabled (features/class-ds-site-hub.php, DS_Site_Hub, admin_only), the Site Hub dashboard, default 1 from blueprint 8 only, so the bp0-7 defaults here are unchanged."
  ]
 }

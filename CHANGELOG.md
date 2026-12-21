@@ -4,6 +4,22 @@ All notable changes to DS Toolkit are documented here.
 
 ---
 
+## [Unreleased] (branch feat/lp8-site-hub, on top of feat/lp8-login-design)
+
+### Added
+- **Site Hub dashboard** (DS Toolkit > Features > Site Hub dashboard). The WordPress dashboard is replaced by a Design
+  Shop home screen for the coaches and club staff who log in: a "Welcome back" band with View website; quick actions
+  (Edit your Home page in Beaver Builder, Pages, Write a news post, Teams, Staff, Athletes, Events, Photos and files,
+  Menus, Site details, Colours and fonts); Recently updated; Your site details from Partner Setting, with a "Sample"
+  badge on values still carried over from the blueprint; the Design Academy; and the designsupport@ email.
+- **Follows the admin menu.** A quick action shows only when its screen is in that user's menu (Nested Pages' renamed
+  entries included, and links open the screen the menu opens), so the hub never offers a screen a partner cannot use.
+- **Staff keep their widgets.** LeagueApps staff see the hub with the WordPress widgets underneath (Bot Shield and
+  the rest), minus the Design Academy box (the hub shows it) and Media Library Organizer's advert box. Partners see
+  the hub only, and WordPress's widgets never run for them.
+- **Default from blueprint 8 only**; every existing site keeps the WordPress dashboard.
+- `tests/site-hub-test.php` (29 checks): menu-following actions and the blueprint sample detection.
+
 ## [Unreleased] (branch feat/lp8-login-design)
 
 ### Added

@@ -33,6 +33,7 @@ foreach ( $pin['defaults'] as $bp => $want ) {
 }
 $is( 'a LeagueApps data block has no default on any blueprint (opt-in everywhere)', array_intersect( array( 'ds_programs_module_enabled', 'ds_la_calendar_module_enabled', 'ds_la_roster_module_enabled' ), array_keys( DS_Features::defaults( 7 ) ) ), array() );
 
+$is( 'the Site Hub dashboard is on by default from blueprint 8 only (LP8)', array( DS_Features::defaults( 8 )['site_hub_enabled'] ?? null, array_key_exists( 'site_hub_enabled', DS_Features::defaults( 7 ) ) ), array( 1, false ) );
 $is( 'the Design Shop login layout is the default from blueprint 8 only (LP8)', array( DS_Features::defaults( 8 )['login_design'] ?? null, array_key_exists( 'login_design', DS_Features::defaults( 7 ) ) ), array( 'designshop', false ) );
 
 echo "every card has one place\n";
