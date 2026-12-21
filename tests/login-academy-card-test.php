@@ -49,12 +49,12 @@ $is( 'login_design designshop = the new layout', ( new DS_Login_Branding( array(
 $is( 'login_design classic = the classic page', ( new DS_Login_Branding( array( 'login_design' => 'classic' ) ) )->designshop(), false );
 
 echo "headings\n";
-$is( 'login screen', DS_Login_Branding::heading_for( 'login', 'Cape Cod Whalers' ), array( 'Log in', 'to Cape Cod Whalers' ) );
-$is( 'no action = the login screen', DS_Login_Branding::heading_for( '', 'X' )[0], 'Log in' );
-$is( 'lost password', DS_Login_Branding::heading_for( 'lostpassword', 'X' ), array( 'Reset your password', '' ) );
-$is( 'reset password', DS_Login_Branding::heading_for( 'rp', 'X' )[0], 'Choose a new password' );
-$is( 'check your email', DS_Login_Branding::heading_for( 'checkemail', 'X' )[0], 'Check your email' );
-$is( 'a screen another plugin owns (two-factor) gets no heading', DS_Login_Branding::heading_for( 'defender-verify-otp', 'X' ), null );
+$is( 'login screen: just Log in, no site name (coaches never see our internal names)', DS_Login_Branding::heading_for( 'login' ), array( 'Log in', '' ) );
+$is( 'no action = the login screen', DS_Login_Branding::heading_for( '' )[0], 'Log in' );
+$is( 'lost password', DS_Login_Branding::heading_for( 'lostpassword' ), array( 'Reset your password', '' ) );
+$is( 'reset password', DS_Login_Branding::heading_for( 'rp' )[0], 'Choose a new password' );
+$is( 'check your email', DS_Login_Branding::heading_for( 'checkemail' )[0], 'Check your email' );
+$is( 'a screen another plugin owns (two-factor) gets no heading', DS_Login_Branding::heading_for( 'defender-verify-otp' ), null );
 
 $GLOBALS['lac_options']['ds_academy_tutorials_backup'] = array( $list[1] );
 $lb = new DS_Login_Branding( array() );

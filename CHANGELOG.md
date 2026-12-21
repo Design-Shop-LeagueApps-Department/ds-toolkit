@@ -9,7 +9,8 @@ All notable changes to DS Toolkit are documented here.
 ### Added
 - **Design Shop login layout** (LeagueApps Custom Login > Login page design). A full-page layout that no longer
   looks like WordPress: a deep-green Design Shop panel with the site's name and "Manage your website" beside a clean
-  sign-in form (48px fields, green button, rounded alerts). Each screen gets its own heading (Log in, Reset your
+  sign-in form (48px fields, green button, rounded alerts). No site name anywhere on the page ("Log in", "Back to
+  website"): coaches log in here, and a blueprint or fresh clone still carries our internal name. Each screen gets its own heading (Log in, Reset your
   password, Choose a new password, Check your email); WordPress's own messages and any other plugin's login steps
   are kept. The panel lists the newest Design Academy tutorial and the pinned "Start here" course from the SAVED
   list only, so the login page never waits on the academy (an empty list queues one background refresh). Phones get

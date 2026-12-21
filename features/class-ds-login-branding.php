@@ -35,6 +35,8 @@ class DS_Login_Branding {
             add_filter( 'login_body_class', array( $this, 'body_class' ) );
             add_action( 'login_header', array( $this, 'render_brand' ) );
             add_filter( 'login_message', array( $this, 'heading' ) );
+            add_filter( 'login_site_html_link', array( $this, 'back_link' ) );
+            add_filter( 'login_title', array( $this, 'tab_title' ), 10, 2 );
         }
     }
 
@@ -101,7 +103,6 @@ class DS_Login_Branding {
 
     /** The brand panel and the Design Academy block, printed right after <body> (login_header). */
     public function render_brand() {
-        $site    = get_bloginfo( 'name' );
         $powered = DS_TOOLKIT_URL . 'assets/images/powered-by-leagueapps-white.png';
         $card    = $this->card_data();
         $arrow   = '<svg class="ds-login-arrow" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -115,10 +116,7 @@ class DS_Login_Branding {
 	<div class="ds-login-brand__intro">
 		<p class="ds-login-brand__title"><?php esc_html_e( 'Manage your website', 'ds-toolkit' ); ?></p>
 		<p class="ds-login-brand__lead">
-			<?php
-			/* translators: %s: the site's name */
-			echo esc_html( sprintf( __( 'Log in to update the pages, programs, news and photos on %s.', 'ds-toolkit' ), $site ) );
-			?>
+			<?php esc_html_e( 'Log in to update your pages, programs, news and photos.', 'ds-toolkit' ); ?>
 		</p>
 	</div>
 </aside>
@@ -163,7 +161,7 @@ class DS_Login_Branding {
             $action = 'checkemail'; // "Check your email" after a reset request arrives as ?checkemail=confirm, not an action
         }
         // phpcs:enable
-        $head   = self::heading_for( $action, get_bloginfo( 'name' ) );
+        $head   = self::heading_for( $action );
         if ( ! $head ) {
             return $message;
         }
@@ -176,13 +174,16 @@ class DS_Login_Branding {
         return $html . '</div>' . $message;
     }
 
-    /** [ title, subtitle ] for a wp-login.php action, or null for a screen this layout does not title. Pure. */
-    public static function heading_for( $action, $site ) {
+    /**
+     * [ title, subtitle ] for a wp-login.php action, or null for a screen this layout does not title. Pure.
+     * No site name in it: the people logging in are coaches and club staff, and on a blueprint or a fresh clone the
+     * site name is still our internal one ("DS LaunchPad 8"). Alipio, 2026-12-21: "its just wordpress website".
+     */
+    public static function heading_for( $action ) {
         switch ( (string) $action ) {
             case '':
             case 'login':
-                /* translators: %s: the site's name */
-                return array( __( 'Log in', 'ds-toolkit' ), sprintf( __( 'to %s', 'ds-toolkit' ), $site ) );
+                return array( __( 'Log in', 'ds-toolkit' ), '' );
             case 'lostpassword':
             case 'retrievepassword':
                 return array( __( 'Reset your password', 'ds-toolkit' ), '' );
@@ -235,11 +236,22 @@ class DS_Login_Branding {
         );
     }
 
+    /** "Back to website" under the form, instead of WordPress's "Go to <site name>" (same reason as heading_for()). */
+    public function back_link() {
+        return '<a href="' . esc_url( home_url( '/' ) ) . '">&larr; ' . esc_html__( 'Back to website', 'ds-toolkit' ) . '</a>';
+    }
+
+    /** Browser tab: just the screen ("Log In"), not WordPress's "Log In < Site name - WordPress". */
+    public function tab_title( $login_title, $title ) {
+        return '' !== (string) $title ? $title : $login_title;
+    }
+
     public function login_logo_url() {
         return home_url( '/' );
     }
 
+    /** The (screen-reader only, in the Design Shop layout) logo link to the home page. */
     public function login_logo_text() {
-        return get_bloginfo( 'name' );
+        return $this->designshop() ? __( 'Website home', 'ds-toolkit' ) : get_bloginfo( 'name' );
     }
 }
