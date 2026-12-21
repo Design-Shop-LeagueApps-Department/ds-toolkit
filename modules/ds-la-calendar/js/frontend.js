@@ -22,6 +22,8 @@ var ICON={
   link:svg(18,'<path d="M8.5 11.5a3.2 3.2 0 0 0 4.6 0l2.6-2.6a3.2 3.2 0 0 0-4.6-4.6l-.9.9M11.5 8.5a3.2 3.2 0 0 0-4.6 0L4.3 11.1a3.2 3.2 0 0 0 4.6 4.6l.9-.9" '+S+'/>')
 };
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+// One key per venue: case and spacing ignored, so "BREWER" and "Brewer " match. Mirrors DS_Calendar_Data::loc_key().
+function locKey(s){return String(s==null?'':s).replace(/\s+/g,' ').trim().toLowerCase();}
 function pad(n){return (n<10?'0':'')+n;}
 function parse(d){var p=d.split('-');return new Date(+p[0],+p[1]-1,+p[2]);}
 function ymd(dt){return dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());}
@@ -105,7 +107,7 @@ function init(root,swapped){
   var data={}; try{data=JSON.parse(src.textContent)||{};}catch(err){}
   var events=data.events||[], cfg=data.config||{}, today=root.dataset.today, tz=cfg.tz||'America/New_York';
   var body=root.querySelector('.dslc-body'), title=root.querySelector('.dslc-month'), count=root.querySelector('.dslc-count');
-  var sel=root.querySelector('.dslc-team'), dlg=root.querySelector('.dslc-dialog'), dbody=root.querySelector('.dslc-dialog-body');
+  var sel=root.querySelector('.dslc-team'), lsel=root.querySelector('.dslc-loc'), dlg=root.querySelector('.dslc-dialog'), dbody=root.querySelector('.dslc-dialog-body');
   var prev=root.querySelector('.dslc-prev'), next=root.querySelector('.dslc-next'), nav=root.querySelector('.dslc-nav');
   var legend=root.querySelector('.dslc-legend');
 
@@ -119,7 +121,7 @@ function init(root,swapped){
   var narrow=measure();
   if(window.ResizeObserver){new ResizeObserver(function(){narrow=measure();}).observe(root);}
   else{window.addEventListener('resize',function(){narrow=measure();});}
-  var state={view:narrow?cfg.viewPhone:cfg.viewDesktop,team:'',ym:null,day:null,open:null,ev:null,span:null};
+  var state={view:narrow?cfg.viewPhone:cfg.viewDesktop,team:'',loc:'',ym:null,day:null,open:null,ev:null,span:null};
 
   // The month title is an h2, so it takes the site's heading font and weight; every other heading reuses them.
   if(title){var cs=getComputedStyle(title);root.style.setProperty('--dslc-head',cs.fontFamily);root.style.setProperty('--dslc-head-w',cs.fontWeight);}
@@ -147,14 +149,37 @@ function init(root,swapped){
     }
   }
 
+  // Location dropdown (1.25.0): one option per venue, built by the server from every month so it never changes as
+  // months load. The value is the venue key; locNames gives the name back for messages and the Subscribe title.
+  var locNames={};
+  if(lsel){
+    (data.locs||[]).forEach(function(n){var k=locKey(n);if(k&&!locNames[k]){locNames[k]=n;var o=document.createElement('option');o.value=k;o.textContent=n;lsel.appendChild(o);}});
+  }
+  // A link can open the calendar on one place or one team: ?location=Brewer, ?team=14 Sunrise (any case).
+  try{
+    var qs=new URLSearchParams(window.location.search);
+    if(lsel&&qs.get('location')&&locNames[locKey(qs.get('location'))]){state.loc=locKey(qs.get('location'));lsel.value=state.loc;}
+    if(sel&&qs.get('team')){
+      var want=locKey(qs.get('team'));
+      [].some.call(sel.options,function(o){if(o.value&&locKey(o.value.slice(2))===want){state.team=o.value;sel.value=o.value;return true;}return false;});
+    }
+  }catch(err){}
+
   function isProg(e){return e.kind==='prog'||e.kind==='deadline';}
   function visible(){
-    if(!state.team){return events;}
-    var v=state.team.slice(2);
-    if(state.team.indexOf('p:')===0){return events.filter(function(e){return e.grp===v;});} // program dates + its own schedule
-    return events.filter(function(e){return !isProg(e)&&e.teams.some(function(t){return t.n===v;});});
+    var list=events;
+    if(state.team){
+      var v=state.team.slice(2);
+      list=state.team.indexOf('p:')===0?list.filter(function(e){return e.grp===v;}) // program dates + its own schedule
+        :list.filter(function(e){return !isProg(e)&&e.teams.some(function(t){return t.n===v;});});
+    }
+    if(state.loc){list=list.filter(function(e){return locKey(e.loc)===state.loc;});} // no location = not at this one
+    return list;
   }
   function teamName(){return state.team?state.team.slice(2):'';}
+  function locName(){return state.loc?(locNames[state.loc]||state.loc):'';}
+  // " for 14 Sunrise", " at Brewer", " for 14 Sunrise at Brewer", or '' with no filter: the tail of an empty message.
+  function forWho(){return (state.team?' for '+teamName():'')+(state.loc?' at '+locName():'');}
   function curTeam(){return state.team.indexOf('t:')===0?state.team.slice(2):'';}
   function teamTime(e){var t=e.teams.filter(function(x){return x.n===curTeam();})[0];return t&&t.t?t.t:'';}
   // Short time line (event chips, day cards, rail).
@@ -239,7 +264,7 @@ function init(root,swapped){
   function rail(where){
     var ups=spans(visible().filter(function(e){return e.d>=today;})).slice(0,cfg.railCount||5);
     var h=ups.map(function(s){return upItem(s,where);}).join('');
-    var none='<p class="'+(where==='r'?'dslc-none':'dslc-note')+'">Nothing coming up'+(state.team?' for '+esc(teamName()):'')+'.</p>';
+    var none='<p class="'+(where==='r'?'dslc-none':'dslc-note')+'">Nothing coming up'+esc(forWho())+'.</p>';
     return h||none;
   }
 
@@ -275,7 +300,7 @@ function init(root,swapped){
     }
     h+='</div>';
     if(!inMonth.length&&state.loading===state.ym){h+='<p class="dslc-mempty">Loading…</p>';}
-    else if(!inMonth.length){h+='<p class="dslc-mempty">'+(state.team?'No events for '+esc(teamName())+' this month.':'No events this month.')+'</p>';}
+    else if(!inMonth.length){h+='<p class="dslc-mempty">'+'No events'+esc(forWho())+' this month.'+'</p>';}
 
     // Phone width: mini month + the picked day.
     var pick=state.day&&state.day.slice(0,7)===state.ym?state.day:(today.slice(0,7)===state.ym?today:((inMonth[0]||{}).d||state.ym+'-01'));
@@ -288,7 +313,7 @@ function init(root,swapped){
     });
     var pd=parse(pick), dayList=map[pick]||[];
     h+='</div></div><div class="dslc-daylist"><h3 class="dslc-h">'+DAYS[pd.getDay()]+', '+MONTHS[pd.getMonth()]+' '+pd.getDate()+(pick===today?' · Today':'')+'</h3>';
-    h+=dayList.length?dayList.map(dayCard).join(''):'<p class="dslc-note">'+(inMonth.length?'Nothing on this day. Days with a dot have events.':(state.team?'No events this month for '+esc(teamName())+'.':'No events this month.'))+'</p>';
+    h+=dayList.length?dayList.map(dayCard).join(''):'<p class="dslc-note">'+(inMonth.length?'Nothing on this day. Days with a dot have events.':'No events this month'+esc(forWho())+'.')+'</p>';
     h+='</div></div>';
     if(cfg.rail){
       h+='<div class="dslc-strip"><div class="dslc-strip-head"><h3 class="dslc-h">'+esc(cfg.railTitle)+'</h3>'+(cfg.canSwitch?'<button type="button" class="'+UI+'dslc-link" data-go="list" data-k="sl">Full list →</button>':'')+'</div><div class="dslc-strip-row">'+rail('s')+'</div></div>';
@@ -314,8 +339,10 @@ function init(root,swapped){
     });
     if(cur){h+='</div></div>';}
     if(!list.length){
-      h+='<div class="dslc-lempty"><p class="dslc-big">'+(state.team?'No upcoming events for '+esc(teamName()):esc(cfg.emptyText))+'</p>'+
-        (state.team?'<p class="dslc-sub">Their schedule may not be in LeagueApps yet.</p><button type="button" class="'+UI+'dslc-btn" data-clear="1" data-k="cl">Show '+esc((cfg.teamAll||'All teams').toLowerCase())+'</button>':'')+'</div>';
+      var clear=state.team&&state.loc?'Clear both filters':'Show '+(state.loc?(cfg.locAll||'All locations'):(cfg.teamAll||'All teams')).toLowerCase();
+      h+='<div class="dslc-lempty"><p class="dslc-big">'+(state.team||state.loc?'No upcoming events'+esc(forWho()):esc(cfg.emptyText))+'</p>'+
+        (state.team&&!state.loc?'<p class="dslc-sub">Their schedule may not be in LeagueApps yet.</p>':'')+
+        (state.team||state.loc?'<button type="button" class="'+UI+'dslc-btn" data-clear="1" data-k="cl">'+esc(clear)+'</button>':'')+'</div>';
     }
     body.innerHTML=h+'</div>';
   }
@@ -378,7 +405,12 @@ function init(root,swapped){
     document.body.appendChild(a);a.click();
     setTimeout(function(){URL.revokeObjectURL(url);a.remove();},1500);
   }
-  function feedUrl(){return cfg.feed?cfg.feed+(state.team?(cfg.feed.indexOf('?')>=0?'&':'?')+'team='+encodeURIComponent(state.team):''):'';}
+  function feedUrl(){
+    if(!cfg.feed){return '';}
+    var q=(state.team?'&team='+encodeURIComponent(state.team):'')+(state.loc?'&loc='+encodeURIComponent(locName()):'');
+    return q?cfg.feed+(cfg.feed.indexOf('?')>=0?'&':'?')+q.slice(1):cfg.feed;
+  }
+  function filterName(){return [teamName(),locName()].filter(Boolean).join(', ');}
   function pi(icon,text,href,act){
     return href?'<a class="dslc-pi" href="'+esc(href)+'"'+(/^https:/.test(href)?' target="_blank" rel="noopener"':'')+'>'+icon+'<span>'+esc(text)+'</span></a>'
       :'<button type="button" class="'+UI+'dslc-pi" data-pi="'+act+'">'+icon+'<span>'+esc(text)+'</span></button>';
@@ -386,8 +418,8 @@ function init(root,swapped){
   function fillMenu(menu){
     var pop=menu.querySelector('.dslc-pop');
     if(menu.dataset.menu==='sub'){
-      var https=feedUrl(), webcal=https.replace(/^https?:/,'webcal:'), name=(cfg.calName||'Calendar')+(state.team?' ('+teamName()+')':'');
-      pop.innerHTML='<p class="dslc-pop-h">'+esc(state.team?'Subscribe to '+teamName():'Subscribe to this calendar')+'</p><p class="dslc-pop-s">Adds it to your calendar app and keeps it up to date when the schedule changes.</p>'+
+      var https=feedUrl(), webcal=https.replace(/^https?:/,'webcal:'), name=(cfg.calName||'Calendar')+(filterName()?' ('+filterName()+')':'');
+      pop.innerHTML='<p class="dslc-pop-h">'+esc(filterName()?'Subscribe to '+filterName():'Subscribe to this calendar')+'</p><p class="dslc-pop-s">Adds it to your calendar app and keeps it up to date when the schedule changes.</p>'+
         pi(ICON.google,'Google Calendar','https://calendar.google.com/calendar/render?cid='+encodeURIComponent(webcal))+
         pi(ICON.apple,'Apple Calendar (iPhone, Mac)',webcal)+
         pi(ICON.outlook,'Outlook.com','https://outlook.live.com/calendar/0/addfromweb?url='+encodeURIComponent(https)+'&name='+encodeURIComponent(name))+
@@ -476,7 +508,7 @@ function init(root,swapped){
     if(mday){state.day=mday.dataset.day;render();return;}
     var go=t.closest('[data-go]');
     if(go){state.view=go.dataset.go;render();if(title.scrollIntoView){title.scrollIntoView({block:'nearest'});}return;}
-    if(t.closest('[data-clear]')){state.team='';if(sel){sel.value='';}render();return;}
+    if(t.closest('[data-clear]')){state.team='';state.loc='';if(sel){sel.value='';}if(lsel){lsel.value='';}render();return;}
     var v=t.closest('.dslc-view');
     if(v){state.view=v.dataset.view;render();return;}
     if(t.closest('.dslc-today')){var tm=today.slice(0,7);state.ym=tm<first?first:(tm>last?last:tm);state.day=today;state.open=null;state.view='month';render();}
@@ -490,6 +522,7 @@ function init(root,swapped){
   prev.addEventListener('click',function(){if(state.ym>first){state.ym=shift(state.ym,-1);state.open=null;loadMonth(state.ym);render();}});
   next.addEventListener('click',function(){if(state.ym<last){state.ym=shift(state.ym,1);state.open=null;render();}});
   if(sel){sel.addEventListener('change',function(){state.team=sel.value;closeMenus();render();});}
+  if(lsel){lsel.addEventListener('change',function(){state.loc=lsel.value;closeMenus();render();});}
   dlg.addEventListener('click',function(ev){if(ev.target===dlg){shut();}});
   if(!dlg.showModal){document.addEventListener('keydown',function(ev){if('Escape'===ev.key&&dlg.hasAttribute('open')){shut();}});}
   render();

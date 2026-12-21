@@ -12,7 +12,7 @@ define( 'ABSPATH', '/tmp/fake-wp/' );
 class FLBuilderModule { public function __construct( $a = array() ) {} }
 class FLBuilder { public static function register_module() {} }
 class FLBuilderCSS { public static function typography_field_rule() {} }
-class DS_Calendar_Data { const TZ = 'America/New_York'; public static function club_tz() { return self::TZ; } public static function month_start_day() { return ( new DateTime( 'first day of this month', new DateTimeZone( self::TZ ) ) )->format( 'Y-m-d' ); } const TTL = 3600; public static function site_options() { return array(); } public static function known() { return array(); } }
+class DS_Calendar_Data { const TZ = 'America/New_York'; public static function club_tz() { return self::TZ; } public static function month_start_day() { return ( new DateTime( 'first day of this month', new DateTimeZone( self::TZ ) ) )->format( 'Y-m-d' ); } const TTL = 3600; public static function site_options() { return array(); } public static function known() { return array(); } public static function locations( $e ) { return array(); } public static function loc_key( $l ) { return ''; } public static function keep_locations( $e, $l ) { return $e; } }
 class DS_Module_UI { public static function color( $v ) { return $v; } public static function u( $v, $d ) { return $d; } public static function form_shown() { return true; } }
 function __( $s, $d = '' ) { return $s; }
 function sanitize_title( $s ) { return strtolower( preg_replace( '/\s+/', '-', $s ) ); }
@@ -28,7 +28,7 @@ $has = method_exists( 'DS_Calendar_Module', 'client_data' );
 $soon = ( new DateTime( '+2 days', new DateTimeZone( 'America/New_York' ) ) )->format( 'Y-m-d' );
 $cd  = $has ? DS_Calendar_Module::client_data( array( 'events' => array( 3 => array( 'd' => $soon ) ), 'teams' => array( '13 Allstars' ), 'programs' => array( 'x' => 'Fall' ), 'fetched' => 1795000000, 'checks' => array( 'secret' ), 'errors' => array( 'e' ) ) ) : array();
 chk( 'exists', $has, true );
-chk( 'events, month, from, hist, teams, programs, fetched, today and nothing else', array_keys( $cd ), array( 'events', 'month', 'from', 'hist', 'teams', 'programs', 'fetched', 'today' ) );
+chk( 'events, month, from, hist, teams, locs, programs, fetched, today and nothing else', array_keys( $cd ), array( 'events', 'month', 'from', 'hist', 'teams', 'locs', 'programs', 'fetched', 'today' ) );
 chk( 'lists are plain arrays (JSON arrays, not objects)', array( array_keys( $cd['events'] ?? array( 'x' => 1 ) ), array_keys( $cd['programs'] ?? array( 'x' => 1 ) ) ), array( array( 0 ), array( 0 ) ) );
 chk( 'fetched is the LeagueApps read time', $cd['fetched'] ?? null, 1795000000 );
 chk( 'today is the Eastern date', $cd['today'] ?? null, ( new DateTime( 'now', new DateTimeZone( 'America/New_York' ) ) )->format( 'Y-m-d' ) );

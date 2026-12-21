@@ -30,6 +30,7 @@ $config = array(
 	'directionsText' => $txt( 'directions_text', __( 'Directions', 'ds-toolkit' ) ),
 	'emptyText'      => $txt( 'empty_text', __( 'No upcoming events yet. Please check back soon.', 'ds-toolkit' ) ),
 	'teamAll'        => $txt( 'team_all', __( 'All teams', 'ds-toolkit' ) ),
+	'locAll'         => $txt( 'loc_all', __( 'All locations', 'ds-toolkit' ) ),
 	'registerText'   => $txt( 'register_text', __( 'Register', 'ds-toolkit' ) ),
 	'detailsText'    => $txt( 'details_text', __( 'Program details', 'ds-toolkit' ) ),
 	'addText'        => $yes( 'add_show' ) ? $txt( 'add_text', __( 'Add to calendar', 'ds-toolkit' ) ) : '',
@@ -56,6 +57,8 @@ $f_label    = $progs_only && in_array( $f_label, array( '', 'Team', __( 'Team', 
 if ( $progs_only && in_array( $config['teamAll'], array( '', 'All teams', __( 'All teams', 'ds-toolkit' ) ), true ) ) {
 	$config['teamAll'] = __( 'All programs', 'ds-toolkit' );
 }
+// Location dropdown (1.25.0): off unless switched on, and only worth showing for two places or more.
+$loc_filter = $yes( 'show_loc_filter', 'no' ) && count( DS_Calendar_Data::locations( (array) $data['events'] ) ) > 1;
 $switch   = $yes( 'show_switch' );
 $svg      = function ( $d ) { return '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><path d="' . $d . '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'; };
 ?>
@@ -83,12 +86,18 @@ $svg      = function ( $d ) { return '<svg width="16" height="16" viewBox="0 0 1
 					<button type="button" class="fl-content-ui-button dslc-btn dslc-icon dslc-prev" aria-label="<?php esc_attr_e( 'Previous month', 'ds-toolkit' ); ?>"><?php echo $svg( 'M10 3 5 8l5 5' ); // phpcs:ignore WordPress.Security.EscapeOutput -- fixed markup ?></button>
 					<button type="button" class="fl-content-ui-button dslc-btn dslc-icon dslc-next" aria-label="<?php esc_attr_e( 'Next month', 'ds-toolkit' ); ?>"><?php echo $svg( 'm6 3 5 5-5 5' ); // phpcs:ignore WordPress.Security.EscapeOutput -- fixed markup ?></button>
 				</div>
-				<?php if ( $filter || $switch ) : ?>
+				<?php if ( $filter || $loc_filter || $switch ) : ?>
 					<div class="dslc-ctrls">
 						<?php if ( $filter ) : ?>
 							<label class="dslc-filter">
 								<span><?php echo esc_html( $f_label ); ?></span>
 								<select class="dslc-team"><option value=""><?php echo esc_html( $config['teamAll'] ); ?></option></select>
+							</label>
+						<?php endif; ?>
+						<?php if ( $loc_filter ) : ?>
+							<label class="dslc-filter dslc-filter-loc">
+								<span><?php echo esc_html( $txt( 'loc_label', __( 'Location', 'ds-toolkit' ) ) ); ?></span>
+								<select class="dslc-loc"><option value=""><?php echo esc_html( $config['locAll'] ); ?></option></select>
 							</label>
 						<?php endif; ?>
 						<?php if ( $switch ) : ?>

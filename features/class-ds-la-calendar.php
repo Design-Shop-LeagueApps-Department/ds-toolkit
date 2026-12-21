@@ -48,7 +48,7 @@ class DS_LA_Calendar {
 	}
 
 	/**
-	 * Subscribe feed: GET /wp-json/ds-toolkit/v1/calendar/<post>/<node>[?team=t:Name|p:Name]
+	 * Subscribe feed: GET /wp-json/ds-toolkit/v1/calendar/<post>/<node>[?team=t:Name|p:Name][&loc=Venue]
 	 * answers text/calendar for one placed calendar module, with that module's own settings
 	 * (sites, types, teams, program dates). Read-only and public like the page itself: it
 	 * serves the cached schedule (a stale copy queues the usual background refresh), so a
@@ -59,7 +59,10 @@ class DS_LA_Calendar {
 			'methods'             => 'GET',
 			'permission_callback' => '__return_true',
 			'callback'            => array( $this, 'feed' ),
-			'args'                => array( 'team' => array( 'type' => 'string', 'default' => '' ) ),
+			'args'                => array(
+				'team' => array( 'type' => 'string', 'default' => '' ),
+				'loc'  => array( 'type' => 'string', 'default' => '' ), // the Location dropdown's pick (1.25.0)
+			),
 		) );
 		register_rest_route( 'ds-toolkit/v1', '/calendar-data/(?P<post>\\d{1,20})/(?P<node>[a-z0-9]{1,32})', array(
 			'methods'             => 'GET',
@@ -95,9 +98,14 @@ class DS_LA_Calendar {
 		}
 		$filter = (string) $request['team'];
 		$filter = preg_match( '/^[tp]:.{1,200}$/s', $filter ) ? sanitize_text_field( $filter ) : '';
+		$loc    = sanitize_text_field( mb_substr( (string) $request['loc'], 0, 200 ) );
 		$data   = DS_Calendar_Module::data_for( $settings );
+		if ( '' !== DS_Calendar_Data::loc_key( $loc ) ) {
+			$data['events'] = DS_Calendar_Data::keep_locations( (array) $data['events'], array( $loc ) );
+		}
 		$name   = wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES );
-		$name   = trim( $name . ( '' !== $filter ? ' (' . substr( $filter, 2 ) . ')' : '' ) );
+		$tail   = implode( ', ', array_filter( array( '' !== $filter ? substr( $filter, 2 ) : '', $loc ), 'strlen' ) );
+		$name   = trim( $name . ( '' !== $tail ? ' (' . $tail . ')' : '' ) );
 		$ics    = DS_Calendar_ICS::build( (array) $data['events'], $filter, '' !== $name ? $name : 'Calendar', (string) wp_parse_url( home_url(), PHP_URL_HOST ), DS_Calendar_Data::club_tz() );
 		$res    = new WP_REST_Response( $ics, 200 );
 		$res->header( 'Content-Type', 'text/calendar; charset=utf-8' );

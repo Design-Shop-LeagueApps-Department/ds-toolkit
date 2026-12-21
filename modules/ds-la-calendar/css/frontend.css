@@ -30,7 +30,7 @@
 .dslc-ctrls{display:flex;align-items:center;flex-wrap:wrap;gap:12px;min-width:0}
 .dslc .dslc-filter{display:flex;align-items:center;gap:10px;min-width:0;height:44px;margin:0;padding:0 6px 0 14px;border:1px solid var(--c-control);border-radius:var(--rs);background:var(--c-cell);font-weight:400}
 .dslc-filter span{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--c-faint);white-space:nowrap}
-.dslc .dslc-team{height:40px;min-height:0;min-width:180px;max-width:100%;margin:0;padding:0 24px 0 2px;border:0;border-radius:0;background-color:transparent;box-shadow:none;font-family:inherit;font-size:15px;font-weight:500;line-height:1.2;color:var(--c-text);cursor:pointer}
+.dslc .dslc-team,.dslc .dslc-loc{height:40px;min-height:0;min-width:180px;max-width:100%;margin:0;padding:0 24px 0 2px;border:0;border-radius:0;background-color:transparent;box-shadow:none;font-family:inherit;font-size:15px;font-weight:500;line-height:1.2;color:var(--c-text);cursor:pointer}
 .dslc-views{display:flex;flex:none;padding:3px;border-radius:var(--rs);background:var(--c-track)}
 .dslc .dslc-view{height:38px;min-height:0;margin:0;padding:0 18px;border:0;border-radius:var(--rx);background:transparent;color:var(--c-muted);font-family:inherit;font-size:14px;font-weight:600;line-height:1;text-transform:none;letter-spacing:0;box-shadow:none;cursor:pointer}
 .dslc .dslc-view:hover,.dslc .dslc-view:focus{background:transparent;color:var(--c-text);border:0}
@@ -208,7 +208,7 @@
 .dslc.is-mid .dslc-strip{display:block}
 .dslc.is-mid .dslc-ctrls,.dslc.is-narrow .dslc-ctrls{flex:1 1 100%}
 .dslc.is-mid .dslc-filter,.dslc.is-narrow .dslc-filter{flex:1 1 200px}
-.dslc.is-mid .dslc-team,.dslc.is-narrow .dslc-team{flex:1;width:100%;min-width:0}
+.dslc.is-mid .dslc-team,.dslc.is-narrow .dslc-team,.dslc.is-mid .dslc-loc,.dslc.is-narrow .dslc-loc{flex:1;width:100%;min-width:0}
 .dslc.is-mid .dslc-month{font-size:34px}
 /* Calendar width under 700px */
 .dslc.is-narrow .dslc-bar{padding:16px 16px 14px;border-bottom:0}
