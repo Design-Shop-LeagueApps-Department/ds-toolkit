@@ -126,8 +126,12 @@ class DS_Features {
 
 			'enable_login_branding' => self::feature( 'login-branding', 'DS_Login_Branding', array(
 				'default' => 1, 'label' => 'LeagueApps Custom Login', 'icon' => 'admin-appearance', 'scope' => 'fleet',
-				'summary' => 'Custom logo, "Powered by LeagueApps Design Shop" branding and a support link on the WordPress login page.',
-				'fields'  => array( 'login_logo_id' => array( 'type' => 'int', 'min' => 0, 'ui' => false ) ),
+				'summary' => 'Custom logo and LeagueApps Design Shop branding on the WordPress login page, in the classic look or the Design Shop layout.',
+				'more'    => '<p><strong>Design Shop</strong> (new sites from Launchpad 8): a full-page layout with a deep-green brand panel, the site name, the newest Design Academy tutorial and the pinned "Start here" course beside a clean sign-in form. It reads the saved tutorial list only, so the login page never waits on the academy. <strong>Classic</strong>: the LeagueApps logo and a help link on WordPress\'s own login page.</p>',
+				'fields'  => array(
+					'login_logo_id' => array( 'type' => 'int', 'min' => 0, 'ui' => false ),
+					'login_design'  => array( 'type' => 'choice', 'default' => 'designshop', 'default_bp' => 8, 'label' => 'Login page design', 'options' => array( 'classic' => 'Classic (WordPress login page)', 'designshop' => 'Design Shop layout' ) ),
+				),
 			) ),
 
 			'hide_fl_assistant' => self::feature( 'hide-fl-assistant', 'DS_Hide_FL_Assistant', array(
