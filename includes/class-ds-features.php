@@ -126,8 +126,12 @@ class DS_Features {
 
 			'enable_login_branding' => self::feature( 'login-branding', 'DS_Login_Branding', array(
 				'default' => 1, 'label' => 'LeagueApps Custom Login', 'icon' => 'admin-appearance', 'scope' => 'fleet',
-				'summary' => 'Custom logo, "Powered by LeagueApps Design Shop" branding and a support link on the WordPress login page.',
-				'fields'  => array( 'login_logo_id' => array( 'type' => 'int', 'min' => 0, 'ui' => false ) ),
+				'summary' => 'Custom logo, "Powered by LeagueApps Design Shop" branding and a Design Academy card on the WordPress login page.',
+				'more'    => '<p>The card shows the newest Design Academy tutorial and the pinned "Start here" course from the Design Academy Dashboard settings. It reads the saved tutorial list only, so the login page never waits on the academy. Off = the one-line help link.</p>',
+				'fields'  => array(
+					'login_logo_id'       => array( 'type' => 'int', 'min' => 0, 'ui' => false ),
+					'login_tutorial_card' => array( 'type' => 'bool', 'default' => 1, 'label' => 'Design Academy card on the login page', 'help' => 'Newest tutorial and the "Start here" course under the login form.' ),
+				),
 			) ),
 
 			'hide_fl_assistant' => self::feature( 'hide-fl-assistant', 'DS_Hide_FL_Assistant', array(

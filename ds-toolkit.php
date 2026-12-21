@@ -55,6 +55,9 @@ require_once DS_TOOLKIT_PATH . 'includes/class-ds-program-cards.php';
 if ( ( defined( 'WP_CLI' ) && WP_CLI ) || is_admin() ) {
 	require_once DS_TOOLKIT_PATH . 'includes/class-ds-program-cards-migrator.php';
 }
+if ( defined( 'WP_CLI' ) && WP_CLI ) {
+	require_once DS_TOOLKIT_PATH . 'includes/class-ds-cli.php';   // wp ds clone-init, wp ds tripwire ack (LP8)
+}
 
 require_once DS_TOOLKIT_PATH . 'includes/class-ds-features.php';
 require_once DS_TOOLKIT_PATH . 'includes/class-ds-status.php';
