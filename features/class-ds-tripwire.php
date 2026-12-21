@@ -454,6 +454,90 @@ class DS_Tripwire {
         return $f;
     }
 
+    /* ------------------------------------------------------- acknowledge our own deploys */
+
+    /** The obfuscation markers no file of ours carries. A file with one is never acknowledged, by anyone. */
+    const ACK_REFUSE_RE = '/eval\s*\(|base64_decode|gzinflate|gzuncompress|str_rot13|goto [A-Za-z_]/';
+    const ACK_MAX_BYTES = 2097152;
+
+    /**
+     * Why a file may NOT be acknowledged ('' = it may). Pure apart from reading the file.
+     * $name must be a plain file name (no path, no quotes), the file must exist and be a regular file, and it must be
+     * free of every obfuscation marker. This is the same refusal ~/.claude/bin/wpe-tripwire-ack applied over SSH.
+     */
+    public static function ack_refusal( $dir, $name ) {
+        if ( ! is_string( $name ) || ! preg_match( '/^[A-Za-z0-9][A-Za-z0-9._-]*$/', $name ) ) {
+            return 'not a plain file name';
+        }
+        $path = rtrim( (string) $dir, '/' ) . '/' . $name;
+        if ( is_link( $path ) || ! is_file( $path ) ) {
+            return 'no such file in ' . $dir;
+        }
+        $size = (int) @filesize( $path );
+        if ( $size > self::ACK_MAX_BYTES ) {
+            return 'too big to read (' . $size . ' bytes)';
+        }
+        if ( preg_match( self::ACK_REFUSE_RE, (string) @file_get_contents( $path ) ) ) {
+            return 'carries obfuscation markers: read it, do not acknowledge it';
+        }
+        return '';
+    }
+
+    /**
+     * Tell Tripwire that a file WE just deployed is expected, so the next scan does not mail the team about it.
+     * 'mu'   = a PHP file in mu-plugins (the CRITICAL "new file in mu-plugins" rule; 29 of 47 of those alerts in the
+     *          30 days to 2026-10-21 were our own deploys).
+     * 'root' = a file at the web root (the HIGH "new executable file" rule, which mails once per entry).
+     * Detection is unchanged: one site is told one file is known. Only acknowledge a file you wrote and have read.
+     *
+     * @return array { ok: bool, msg: string, size: int, md5: string }
+     */
+    public static function ack( $name, $where = 'mu' ) {
+        $dir = 'root' === $where ? self::web_root() : ( defined( 'WPMU_PLUGIN_DIR' ) ? WPMU_PLUGIN_DIR : WP_CONTENT_DIR . '/mu-plugins' );
+        if ( 'mu' === $where && '.php' !== strtolower( substr( (string) $name, -4 ) ) ) {
+            return array( 'ok' => false, 'msg' => 'only .php files are watched in mu-plugins', 'size' => 0, 'md5' => '' );
+        }
+        $why = self::ack_refusal( $dir, $name );
+        if ( '' !== $why ) {
+            return array( 'ok' => false, 'msg' => $why, 'size' => 0, 'md5' => '' );
+        }
+        $path = $dir . '/' . $name;
+        $size = (int) filesize( $path );
+        $md5  = (string) md5_file( $path );
+        if ( ! self::lock() ) {
+            return array( 'ok' => false, 'msg' => 'a Tripwire run holds the lock: try again in a few minutes', 'size' => $size, 'md5' => $md5 );
+        }
+        try {
+            $state = self::fresh_state();
+            if ( 'root' === $where ) {
+                $state['root_seen'][ $name ] = true;
+            } else {
+                $state['mu_baseline'][ $name ] = $size;
+            }
+            update_option( self::STATE_OPT, $state, false );
+            $back = self::fresh_state();
+            $ok   = 'root' === $where ? ! empty( $back['root_seen'][ $name ] ) : ( isset( $back['mu_baseline'][ $name ] ) && (int) $back['mu_baseline'][ $name ] === $size );
+        } finally {
+            self::unlock();
+        }
+        return array( 'ok' => $ok, 'msg' => $ok ? 'acknowledged' : 'saved, but the state did not read back', 'size' => $size, 'md5' => $md5 );
+    }
+
+    /** mu-plugins PHP files the next scan would report as new (the baseline does not know them). */
+    public static function unknown_mu_plugins() {
+        $dir   = defined( 'WPMU_PLUGIN_DIR' ) ? WPMU_PLUGIN_DIR : WP_CONTENT_DIR . '/mu-plugins';
+        $state = self::fresh_state();
+        $base  = isset( $state['mu_baseline'] ) ? (array) $state['mu_baseline'] : array();
+        $out   = array();
+        foreach ( (array) glob( $dir . '/*.php' ) as $f ) {
+            $b = basename( $f );
+            if ( ! isset( $base[ $b ] ) && ! in_array( $b, self::MU_MANAGED, true ) ) {
+                $out[] = $b;
+            }
+        }
+        return $out;
+    }
+
     /** New PHP files in mu-plugins vs baseline, plus hard IOC names. */
     private function check_mu_plugins( &$state, $seeded ) {
         $out = array();

@@ -4,6 +4,24 @@ All notable changes to DS Toolkit are documented here.
 
 ---
 
+## [Unreleased] (LP8 quick wins, branch feat/lp8-quick-wins, not released)
+For DS Launchpad 8. Built and tested on the LP8 local copy (ds-launchpad-8.local); no version bump until a release is approved.
+
+### Added
+- **`wp ds clone-init`**: the checks a fresh clone of the blueprint needs, in one pass, a dry run unless `--yes`: UABB
+  licence (activated with the key the clone carries), ACF Pro licence (re-activated when the stored key belongs to the
+  copied site's URL), WPMU DEV Dashboard (keyless or 5.0.0 and older is flagged; connected with `DS_WPMUDEV_KEY` from the
+  environment, never a command-line key), 12h page cache on WP Engine, rewrite rules for every post type with a slug
+  (refuses to flush under `--skip-plugins`), the blueprint's Test Data LeagueApps org 24474, the Tripwire mu-plugins
+  baseline and the HQ link. `--only` / `--skip` pick steps; exit 1 when a step needs a person.
+- **`wp ds tripwire ack <file>... [--root]`**: tells Tripwire a file we deployed is expected, so the next scan does not
+  mail the team (29 of 47 mu-plugin alerts in 30 days to 2026-10-21 were our own deploys). Same refusals as
+  `wpe-tripwire-ack`: plain file names only, no symlinks, and any file with `eval(`, `base64_decode`, `gzinflate`,
+  `gzuncompress`, `str_rot13` or `goto` is refused. Detection is unchanged. `DS_Tripwire::ack()` is the same for scripts.
+- Tests: `tests/clone-init-ack-test.php` (23 checks). The login page work moved to its own branch, `feat/lp8-login-design`.
+
+---
+
 ## [1.25.0] - 2026-12-21
 MINOR: the Calendar module can filter by location.
 
