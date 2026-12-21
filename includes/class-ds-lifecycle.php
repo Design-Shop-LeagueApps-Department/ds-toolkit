@@ -32,6 +32,7 @@ class DS_Toolkit_Lifecycle {
 		'ds_la_roster_sync', 'ds_la_roster_continue', 'ds_la_roster_photos',
 		'ds_calendar_refresh', 'ds_programs_refresh',
 		'ds_table_sync', 'ds_table_refresh',
+		'ds_academy_refresh',
 	);
 
 	/**

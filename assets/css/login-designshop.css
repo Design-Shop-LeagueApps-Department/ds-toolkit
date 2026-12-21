@@ -1,0 +1,694 @@
+/*
+ * DS Toolkit: Design Shop login layout (setting login_design = designshop, default from blueprint 8).
+ *
+ * Brand: Design Shop Academy's own palette (designacademy.leagueapps.com): deep green #005008, lime #6ec93f.
+ * Every text colour here is at least 4.5:1 on what it sits on (lime on the green panel 4.7:1, on the darker
+ * academy rows 5.6:1). Selectors start at body.ds-login-v2 so they win over wp-admin/css/login.css without
+ * !important; nothing here touches a theme setting (this page has no theme).
+ */
+
+html {
+	background: #fff;
+}
+
+body.login.ds-login-v2 {
+	--ds-green: #005008;
+	--ds-green-hover: #003f06;
+	--ds-lime: #6ec93f;
+	--ds-ink: #0f1a10;
+	--ds-text: #2a352b;
+	--ds-muted: #566157;
+	--ds-line: #cdd5ce;
+	--ds-line-strong: #9aa79b;
+	--ds-ring: rgba(0, 80, 8, 0.18);
+
+	display: grid;
+	grid-template-columns: minmax(420px, 5fr) 7fr;
+	grid-template-rows: 1fr auto;
+	min-height: 100vh;
+	margin: 0;
+	padding: 0;
+	background: #fff;
+	color: var(--ds-text);
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+	font-size: 15px;
+	line-height: 1.5;
+	-webkit-font-smoothing: antialiased;
+}
+
+/* Anything another plugin adds to the page lands in the form column, never in the brand panel. */
+body.ds-login-v2 > * {
+	grid-column: 2;
+}
+
+/* ------------------------------------------------------------------ brand panel (left) */
+
+body.ds-login-v2 .ds-login-brand,
+body.ds-login-v2 .ds-login-academy {
+	grid-column: 1;
+	background: var(--ds-green);
+	color: #fff;
+	padding-left: clamp(40px, 5vw, 72px);
+	padding-right: clamp(40px, 5vw, 72px);
+}
+
+body.ds-login-v2 .ds-login-brand {
+	grid-row: 1;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 48px;
+	padding-top: 48px;
+	padding-bottom: 40px;
+}
+
+.ds-login-brand__mark {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+}
+
+.ds-login-brand__name {
+	font-size: 22px;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+	line-height: 1.1;
+}
+
+.ds-login-brand__powered {
+	display: block;
+	width: 132px;
+	height: auto;
+}
+
+.ds-login-brand__title {
+	margin: 0 0 12px;
+	font-size: clamp(30px, 2.8vw, 42px);
+	font-weight: 700;
+	line-height: 1.12;
+	letter-spacing: -0.02em;
+}
+
+.ds-login-brand__lead {
+	margin: 0;
+	max-width: 30em;
+	font-size: 17px;
+	line-height: 1.55;
+	color: rgba(255, 255, 255, 0.86);
+}
+
+body.ds-login-v2 .ds-login-academy {
+	grid-row: 2;
+	padding-top: 0;
+	padding-bottom: 40px;
+}
+
+.ds-login-academy__label {
+	margin: 0 0 12px;
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--ds-lime);
+}
+
+.ds-login-academy__list {
+	display: flex;
+	flex-direction: column;
+	border: 1px solid rgba(255, 255, 255, 0.14);
+	border-radius: 12px;
+	overflow: hidden;
+}
+
+.ds-login-academy__item {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 16px 18px;
+	background: rgba(0, 0, 0, 0.22);
+	color: #fff;
+	text-decoration: none;
+	transition: background-color 0.15s ease;
+}
+
+.ds-login-academy__item + .ds-login-academy__item {
+	border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.ds-login-academy__item:hover {
+	background: rgba(0, 0, 0, 0.34);
+	color: #fff;
+}
+
+.ds-login-academy__item:focus-visible,
+.ds-login-academy__all:focus-visible {
+	outline: 2px solid #fff;
+	outline-offset: -2px;
+	box-shadow: none;
+}
+
+.ds-login-academy__text {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.ds-login-academy__kicker {
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--ds-lime);
+}
+
+.ds-login-academy__title {
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.35;
+}
+
+.ds-login-academy__meta {
+	font-size: 13px;
+	color: rgba(255, 255, 255, 0.78);
+}
+
+.ds-login-arrow {
+	flex: none;
+	color: rgba(255, 255, 255, 0.78);
+	transition: transform 0.15s ease;
+}
+
+.ds-login-academy__item:hover .ds-login-arrow {
+	transform: translateX(2px);
+	color: #fff;
+}
+
+.ds-login-academy__all {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	margin-top: 14px;
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--ds-lime);
+	text-decoration: none;
+	border-radius: 4px;
+}
+
+.ds-login-academy__all:hover {
+	color: #8fdc68;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.ds-login-academy__all .ds-login-arrow {
+	color: currentColor;
+}
+
+.ds-login-academy__foot {
+	margin: 28px 0 0;
+	font-size: 13px;
+	color: rgba(255, 255, 255, 0.78);
+}
+
+/* ------------------------------------------------------------------ form column (right) */
+
+body.ds-login-v2 #login {
+	grid-row: 1 / span 2;
+	align-self: center;
+	justify-self: center;
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 448px;
+	margin: 0;
+	padding: 56px 24px;
+}
+
+/* The WordPress logo heading is replaced by the brand panel (kept for screen readers). */
+body.ds-login-v2 #login h1.wp-login-logo {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.ds-login-head {
+	margin-bottom: 28px;
+}
+
+.ds-login-head__logo {
+	display: block;
+	max-width: 180px;
+	max-height: 56px;
+	margin-bottom: 24px;
+}
+
+body.ds-login-v2 .ds-login-head__title {
+	margin: 0;
+	padding: 0;
+	font-size: 30px;
+	font-weight: 700;
+	line-height: 1.2;
+	letter-spacing: -0.02em;
+	color: var(--ds-ink);
+}
+
+.ds-login-head__sub {
+	margin: 6px 0 0;
+	font-size: 16px;
+	color: var(--ds-muted);
+}
+
+body.ds-login-v2 #login form {
+	margin: 0;
+	padding: 0;
+	overflow: visible;
+	background: transparent;
+	border: 0;
+	box-shadow: none;
+	font-weight: 400;
+}
+
+body.ds-login-v2 #login form p,
+body.ds-login-v2 #login .user-pass-wrap {
+	margin: 0 0 20px;
+}
+
+body.ds-login-v2 #login label {
+	display: block;
+	margin: 0 0 6px;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.4;
+	color: var(--ds-text);
+}
+
+body.ds-login-v2 #login .input,
+body.ds-login-v2 #login input[type="text"],
+body.ds-login-v2 #login input[type="email"],
+body.ds-login-v2 #login input[type="password"] {
+	box-sizing: border-box;
+	width: 100%;
+	height: 48px;
+	min-height: 48px;
+	margin: 0;
+	padding: 0 14px;
+	background: #fff;
+	border: 1px solid var(--ds-line);
+	border-radius: 8px;
+	box-shadow: 0 1px 2px rgba(15, 26, 16, 0.04);
+	color: var(--ds-ink);
+	font-size: 16px;
+	line-height: 1.4;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+body.ds-login-v2 #login .input:hover,
+body.ds-login-v2 #login input[type="text"]:hover,
+body.ds-login-v2 #login input[type="password"]:hover {
+	border-color: var(--ds-line-strong);
+}
+
+body.ds-login-v2 #login .input:focus,
+body.ds-login-v2 #login input[type="text"]:focus,
+body.ds-login-v2 #login input[type="email"]:focus,
+body.ds-login-v2 #login input[type="password"]:focus {
+	border-color: var(--ds-green);
+	box-shadow: 0 0 0 3px var(--ds-ring);
+	outline: none;
+}
+
+/* Password field: room for the show/hide button inside the box. */
+body.ds-login-v2 #login .wp-pwd {
+	position: relative;
+}
+
+body.ds-login-v2 #login .wp-pwd .input,
+body.ds-login-v2 #login .wp-pwd input[type="password"],
+body.ds-login-v2 #login .wp-pwd input[type="text"] {
+	padding-right: 52px;
+}
+
+body.ds-login-v2 #login .button.wp-hide-pw {
+	position: absolute;
+	top: 0;
+	right: 0;
+	width: 48px;
+	height: 48px;
+	min-height: 48px;
+	margin: 0;
+	padding: 0;
+	background: transparent;
+	border: 0;
+	border-radius: 0 8px 8px 0;
+	box-shadow: none;
+	color: var(--ds-muted);
+}
+
+body.ds-login-v2 #login .button.wp-hide-pw:hover {
+	color: var(--ds-ink);
+	background: transparent;
+}
+
+body.ds-login-v2 #login .button.wp-hide-pw:focus {
+	color: var(--ds-ink);
+	box-shadow: inset 0 0 0 2px var(--ds-green);
+	outline: none;
+}
+
+body.ds-login-v2 #login .button.wp-hide-pw .dashicons {
+	top: 0;
+	width: 20px;
+	height: 20px;
+	font-size: 20px;
+}
+
+/* Remember me */
+body.ds-login-v2 #login .forgetmenot {
+	float: none;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 24px;
+}
+
+body.ds-login-v2 #login .forgetmenot label {
+	display: inline;
+	margin: 0;
+	font-weight: 400;
+	color: var(--ds-text);
+}
+
+body.ds-login-v2 #login input[type="checkbox"] {
+	width: 18px;
+	height: 18px;
+	min-width: 18px;
+	margin: 0;
+	border: 1px solid var(--ds-line-strong);
+	border-radius: 4px;
+	box-shadow: none;
+}
+
+body.ds-login-v2 #login input[type="checkbox"]:checked {
+	background: var(--ds-green);
+	border-color: var(--ds-green);
+}
+
+body.ds-login-v2 #login input[type="checkbox"]:checked::before {
+	filter: brightness(0) invert(1);
+}
+
+body.ds-login-v2 #login input[type="checkbox"]:focus {
+	border-color: var(--ds-green);
+	box-shadow: 0 0 0 3px var(--ds-ring);
+	outline: none;
+}
+
+body.ds-login-v2 #login .wp-tooltip__toggle {
+	color: var(--ds-muted);
+}
+
+/* Primary button */
+body.ds-login-v2 #login p.submit,
+body.ds-login-v2 #login .reset-pass-submit {
+	clear: both;
+	margin: 0;
+	padding: 0;
+}
+
+body.ds-login-v2 #login .button-primary {
+	float: none;
+	box-sizing: border-box;
+	width: 100%;
+	height: 48px;
+	min-height: 48px;
+	margin: 0;
+	padding: 0 20px;
+	background: var(--ds-green);
+	border: 0;
+	border-radius: 8px;
+	box-shadow: none;
+	color: #fff;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 48px;
+	text-shadow: none;
+	cursor: pointer;
+	transition: background-color 0.15s ease;
+}
+
+body.ds-login-v2 #login .button-primary:hover {
+	background: var(--ds-green-hover);
+	color: #fff;
+}
+
+body.ds-login-v2 #login .button-primary:focus {
+	background: var(--ds-green-hover);
+	box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ds-green);
+	outline: none;
+}
+
+body.ds-login-v2 #login .button-primary:disabled,
+body.ds-login-v2 #login .button-primary.disabled {
+	background: #a7b3a8 !important; /* WordPress sets disabled colours with !important (wp-core-ui) */
+	color: #fff !important;
+}
+
+/* Reset password screen: Generate + Save stacked, both full width. */
+body.ds-login-v2 #login .reset-pass-submit {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+body.ds-login-v2 #login .button:not(.button-primary):not(.wp-hide-pw) {
+	float: none;
+	box-sizing: border-box;
+	width: 100%;
+	height: 48px;
+	min-height: 48px;
+	margin: 0;
+	background: #fff;
+	border: 1px solid var(--ds-line);
+	border-radius: 8px;
+	box-shadow: none;
+	color: var(--ds-ink);
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 46px;
+}
+
+body.ds-login-v2 #login .button:not(.button-primary):not(.wp-hide-pw):hover {
+	border-color: var(--ds-line-strong);
+	background: #f6f8f6;
+}
+
+body.ds-login-v2 #login #pass-strength-result {
+	box-sizing: border-box;
+	width: 100%;
+	margin: 8px 0 16px;
+	border-radius: 6px;
+}
+
+body.ds-login-v2 #login .description,
+body.ds-login-v2 #login .indicator-hint {
+	margin: 0 0 20px;
+	font-size: 13px;
+	color: var(--ds-muted);
+}
+
+/* Messages and errors */
+body.ds-login-v2 #login .message,
+body.ds-login-v2 #login .notice,
+body.ds-login-v2 #login .success,
+body.ds-login-v2 #login #login_error {
+	margin: 0 0 24px;
+	padding: 12px 14px;
+	border: 1px solid #c5d9f1;
+	border-radius: 8px;
+	background: #f1f6fd;
+	box-shadow: none;
+	color: #1d3f6e;
+	font-size: 14px;
+	line-height: 1.5;
+}
+
+body.ds-login-v2 #login .notice p,
+body.ds-login-v2 #login .message p,
+body.ds-login-v2 #login #login_error p {
+	margin: 0;
+	font-size: 14px;
+}
+
+body.ds-login-v2 #login .success,
+body.ds-login-v2 #login .notice-success {
+	border-color: #abe0b9;
+	background: #effaf2;
+	color: #11612c;
+}
+
+body.ds-login-v2 #login #login_error,
+body.ds-login-v2 #login .notice-error {
+	border-color: #f4c7c3;
+	background: #fdf1f0;
+	color: #9b1c13;
+}
+
+body.ds-login-v2 #login #login_error a,
+body.ds-login-v2 #login .message a,
+body.ds-login-v2 #login .notice a {
+	color: inherit;
+	font-weight: 600;
+}
+
+/* Links under the form */
+body.ds-login-v2 #login #nav,
+body.ds-login-v2 #login #backtoblog {
+	margin: 20px 0 0;
+	padding: 0;
+	text-align: center;
+	font-size: 14px;
+}
+
+body.ds-login-v2 #login #nav a {
+	color: var(--ds-green);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+body.ds-login-v2 #login #nav a:hover {
+	color: var(--ds-green-hover);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+body.ds-login-v2 #login #backtoblog {
+	margin-top: 40px;
+	padding-top: 24px;
+	border-top: 1px solid #e6eae6;
+	font-size: 13px;
+}
+
+body.ds-login-v2 #login #backtoblog a,
+body.ds-login-v2 #login .privacy-policy-link {
+	color: var(--ds-muted);
+	text-decoration: none;
+}
+
+body.ds-login-v2 #login #backtoblog a:hover,
+body.ds-login-v2 #login .privacy-policy-link:hover {
+	color: var(--ds-ink);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+body.ds-login-v2 #login #nav a:focus,
+body.ds-login-v2 #login #backtoblog a:focus,
+body.ds-login-v2 #login .privacy-policy-link:focus {
+	box-shadow: none;
+	outline: 2px solid var(--ds-green);
+	outline-offset: 2px;
+	border-radius: 2px;
+}
+
+body.ds-login-v2 #login .privacy-policy-page-link {
+	margin: 12px 0 0;
+	text-align: center;
+	font-size: 13px;
+}
+
+body.ds-login-v2 .language-switcher {
+	grid-row: 2;
+	justify-self: center;
+	margin: 0 0 24px;
+}
+
+/* ------------------------------------------------------------------ smaller screens */
+
+@media (max-width: 1100px) {
+	body.login.ds-login-v2 {
+		grid-template-columns: minmax(360px, 4fr) 6fr;
+	}
+}
+
+/* Phones and small tablets: brand bar on top, the form, then the academy block as a footer band. */
+@media (max-width: 860px) {
+	body.login.ds-login-v2 {
+		display: flex;
+		flex-direction: column;
+	}
+
+	/* One 432px content column for the bar, the form and the academy band, so their left edges line up on a
+	   tablet as well as a phone (432 = the form's 480px max width less its 24px padding each side). */
+	body.ds-login-v2 .ds-login-brand,
+	body.ds-login-v2 .ds-login-academy {
+		padding-left: max(24px, calc((100% - 432px) / 2));
+		padding-right: max(24px, calc((100% - 432px) / 2));
+	}
+
+	body.ds-login-v2 .ds-login-brand {
+		order: 0;
+		gap: 0;
+		padding-top: 20px;
+		padding-bottom: 20px;
+	}
+
+	body.ds-login-v2 .ds-login-brand__name {
+		font-size: 19px;
+	}
+
+	body.ds-login-v2 .ds-login-brand__powered {
+		width: 112px;
+	}
+
+	body.ds-login-v2 .ds-login-brand__intro {
+		display: none;
+	}
+
+	body.ds-login-v2 #login {
+		order: 1;
+		max-width: 480px;
+		margin: 0 auto;
+		padding: 36px 24px 48px;
+	}
+
+	body.ds-login-v2 .ds-login-academy {
+		order: 2;
+		padding-top: 32px;
+		padding-bottom: 36px;
+	}
+
+	body.ds-login-v2 .language-switcher {
+		order: 3;
+		margin: 24px auto;
+	}
+
+	body.ds-login-v2 #login #backtoblog {
+		margin-top: 32px;
+	}
+}
+
+/* The session-expired sign-in inside wp-admin: the form only. */
+body.ds-login-v2.interim-login {
+	display: block;
+}
+
+body.ds-login-v2.interim-login .ds-login-brand,
+body.ds-login-v2.interim-login .ds-login-academy {
+	display: none;
+}
+
+body.ds-login-v2.interim-login #login {
+	margin: 0 auto;
+	padding: 32px 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	body.ds-login-v2 * {
+		transition: none !important;
+	}
+}

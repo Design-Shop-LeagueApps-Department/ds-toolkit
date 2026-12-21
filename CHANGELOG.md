@@ -4,6 +4,20 @@ All notable changes to DS Toolkit are documented here.
 
 ---
 
+## [Unreleased] (branch feat/lp8-login-design)
+
+### Added
+- **Design Shop login layout** (LeagueApps Custom Login > Login page design). A full-page layout that no longer
+  looks like WordPress: a deep-green Design Shop panel with the site's name and "Manage your website" beside a clean
+  sign-in form (48px fields, green button, rounded alerts). Each screen gets its own heading (Log in, Reset your
+  password, Choose a new password, Check your email); WordPress's own messages and any other plugin's login steps
+  are kept. The panel lists the newest Design Academy tutorial and the pinned "Start here" course from the SAVED
+  list only, so the login page never waits on the academy (an empty list queues one background refresh). Phones get
+  a green bar, the form, then the academy band; the session-expired pop-up in wp-admin shows the form only.
+- **Default from blueprint 8 only.** Launchpad 8 and its clones get the new layout; every existing site keeps the
+  classic page until someone switches it.
+- `tests/login-academy-card-test.php` (22 checks) and a schema check that the layout is a blueprint-8 default only.
+
 ## [1.25.0] - 2026-12-21
 MINOR: the Calendar module can filter by location.
 
