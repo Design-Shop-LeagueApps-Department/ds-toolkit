@@ -73,6 +73,11 @@ class DS_Calendar_Module extends FLBuilderModule {
 				$data['programs'] = array(); // a one-team calendar is that team's schedule only
 			}
 		}
+		// "Only the locations I pick" (1.25.0): one venue's calendar, for example a gym's own page.
+		$locs = self::pick_locations( $s );
+		if ( $locs ) {
+			$data['events'] = DS_Calendar_Data::keep_locations( (array) $data['events'], $locs );
+		}
 		return $data;
 	}
 
@@ -105,10 +110,16 @@ class DS_Calendar_Module extends FLBuilderModule {
 			'from'     => $start,
 			'hist'     => $hist,
 			'teams'    => array_values( (array) ( $data['teams'] ?? array() ) ),
+			'locs'     => DS_Calendar_Data::locations( $all ), // every month, so the Location dropdown never changes as months load
 			'programs' => array_values( (array) ( $data['programs'] ?? array() ) ),
 			'fetched'  => (int) ( $data['fetched'] ?? 0 ),
 			'today'    => ( new DateTime( 'now', new DateTimeZone( DS_Calendar_Data::club_tz() ) ) )->format( 'Y-m-d' ),
 		);
+	}
+
+	/** The venues picked under "Only the locations I pick", or none (every location). */
+	public static function pick_locations( $s ) {
+		return 'pick' === ( $s->locs_mode ?? 'all' ) ? self::list_value( $s->locs_pick ?? '' ) : array();
 	}
 
 	/** "Show team schedules" (on unless switched off). Off = camps, clinics, leagues... only. */
@@ -131,6 +142,14 @@ class DS_Calendar_Module extends FLBuilderModule {
 			$out[ $t ] = $t;
 		}
 		return $out ? $out : array( '' => __( 'Teams appear here once the calendar has loaded once', 'ds-toolkit' ) );
+	}
+
+	public static function loc_options() {
+		$out = array();
+		foreach ( ( DS_Module_UI::form_shown() ? DS_Calendar_Data::known( 'locs' ) : array() ) as $l ) {
+			$out[ $l ] = $l;
+		}
+		return $out ? $out : array( '' => __( 'Locations appear here once the calendar has loaded once', 'ds-toolkit' ) );
 	}
 
 	public static function type_options() {
@@ -299,6 +318,20 @@ FLBuilder::register_module( 'DS_Calendar_Module', array(
 						'options'      => DS_Calendar_Module::team_options(),
 						'multi-select' => true,
 					),
+					'locs_mode' => array(
+						'type'    => 'select',
+						'label'   => __( 'Locations', 'ds-toolkit' ),
+						'default' => 'all',
+						'options' => array( 'all' => __( 'All locations', 'ds-toolkit' ), 'pick' => __( 'Only the locations I pick', 'ds-toolkit' ) ),
+						'toggle'  => array( 'pick' => array( 'fields' => array( 'locs_pick' ) ) ),
+						'help'    => __( 'Pick one location to make that venue\'s schedule, for example on a gym\'s own page. Events with no location in LeagueApps are left out.', 'ds-toolkit' ),
+					),
+					'locs_pick' => array(
+						'type'         => 'select',
+						'label'        => __( 'Show these locations', 'ds-toolkit' ),
+						'options'      => DS_Calendar_Module::loc_options(),
+						'multi-select' => true,
+					),
 				),
 			),
 			'programs' => array(
@@ -412,6 +445,21 @@ FLBuilder::register_module( 'DS_Calendar_Module', array(
 						'options' => $ds_la_cal_yes_no,
 						'help'    => __( 'Uses the number at the start of the team name ("14 Sunrise" goes under 14s).', 'ds-toolkit' ),
 					),
+				),
+			),
+			'loc_filter' => array(
+				'title'  => __( 'Location filter', 'ds-toolkit' ),
+				'fields' => array(
+					'show_loc_filter' => array(
+						'type'    => 'button-group',
+						'label'   => __( 'Show a location dropdown', 'ds-toolkit' ),
+						'default' => 'no',
+						'options' => $ds_la_cal_yes_no,
+						'toggle'  => array( 'yes' => array( 'fields' => array( 'loc_label', 'loc_all' ) ) ),
+						'help'    => __( 'Lists every location in the schedule, with the same place spelled differently ("BREWER", "Brewer") shown once. It works together with the team dropdown, and only shows when there are at least two locations. A link can open it on one place: add ?location=Brewer to the page address.', 'ds-toolkit' ),
+					),
+					'loc_label' => array( 'type' => 'text', 'label' => __( 'Label', 'ds-toolkit' ), 'default' => __( 'Location', 'ds-toolkit' ), 'size' => 14 ),
+					'loc_all'   => array( 'type' => 'text', 'label' => __( '"Everywhere" option', 'ds-toolkit' ), 'default' => __( 'All locations', 'ds-toolkit' ), 'size' => 14 ),
 				),
 			),
 			'details' => array(

@@ -96,7 +96,7 @@ class DS_Calendar_Data {
 		return $out;
 	}
 
-	/** Teams / event types seen by the last refresh, for the builder pickers (never calls the API). */
+	/** Teams / event types / locations seen by the last refresh, for the builder pickers (never calls the API). */
 	public static function known( $what ) {
 		$k = get_transient( 'ds_calendar_known' );
 		return ( is_array( $k ) && isset( $k[ $what ] ) && is_array( $k[ $what ] ) ) ? $k[ $what ] : array();
@@ -372,7 +372,7 @@ class DS_Calendar_Data {
 
 		set_transient( $key, $out, $errors ? self::FAIL_TTL : self::TTL );
 		set_transient( $stale_key, $out, self::STALE_TTL );
-		set_transient( 'ds_calendar_known', array( 'teams' => $out['teams'], 'types' => $out['types'] ), self::STALE_TTL );
+		set_transient( 'ds_calendar_known', array( 'teams' => $out['teams'], 'types' => $out['types'], 'locs' => self::locations( (array) $out['events'] ) ), self::STALE_TTL );
 		self::unlock( $lock );
 		return $out;
 	}
@@ -929,6 +929,57 @@ class DS_Calendar_Data {
 		return ! $types
 			|| in_array( (string) ( $e['type'] ?? '' ), $types, true )
 			|| ( '' !== (string) ( $e['ptype'] ?? '' ) && in_array( (string) $e['ptype'], $types, true ) );
+	}
+
+	/**
+	 * One key per venue for the Location filter (1.25.0): case and spacing are ignored, so "BREWER" and "Brewer " are one
+	 * place. The front end makes the same key (locKey in js/frontend.js). Blank = no location.
+	 */
+	public static function loc_key( $loc ) {
+		return strtolower( trim( (string) preg_replace( '/\s+/u', ' ', (string) $loc ) ) );
+	}
+
+	/**
+	 * The venues in these events, one name per place, sorted: the spelling used most wins, and on a tie the one that is
+	 * not all capitals ("Brewer" over "BREWER"). Events with no location add nothing. Pure, so it is tested without BB.
+	 *
+	 * @return string[]
+	 */
+	public static function locations( array $events ) {
+		$seen = array();
+		foreach ( $events as $e ) {
+			$name = trim( (string) preg_replace( '/\s+/u', ' ', (string) ( $e['loc'] ?? '' ) ) );
+			$key  = self::loc_key( $name );
+			if ( '' === $key ) {
+				continue;
+			}
+			$seen[ $key ][ $name ] = ( $seen[ $key ][ $name ] ?? 0 ) + 1;
+		}
+		$out = array();
+		foreach ( $seen as $key => $names ) {
+			uksort( $names, function ( $a, $b ) use ( $names ) {
+				if ( $names[ $a ] !== $names[ $b ] ) {
+					return $names[ $b ] - $names[ $a ];
+				}
+				$ca = $a === strtoupper( $a ) ? 1 : 0;
+				$cb = $b === strtoupper( $b ) ? 1 : 0;
+				return $ca !== $cb ? $ca - $cb : strcmp( $a, $b );
+			} );
+			$out[ $key ] = (string) key( $names );
+		}
+		uasort( $out, 'strnatcasecmp' );
+		return array_values( $out );
+	}
+
+	/** Only events at these venues (names compared by loc_key). Empty list = every event. */
+	public static function keep_locations( array $events, array $locs ) {
+		$keys = array_filter( array_map( array( __CLASS__, 'loc_key' ), $locs ), 'strlen' );
+		if ( ! $keys ) {
+			return $events;
+		}
+		return array_values( array_filter( $events, function ( $e ) use ( $keys ) {
+			return in_array( self::loc_key( $e['loc'] ?? '' ), $keys, true );
+		} ) );
 	}
 
 	/**

@@ -4,6 +4,26 @@ All notable changes to DS Toolkit are documented here.
 
 ---
 
+## [1.25.0] - 2026-12-21
+MINOR: the Calendar module can filter by location.
+
+### Added
+- **Location dropdown on the Calendar** (Calendar > Location filter > Show a location dropdown, off by default, so
+  existing calendars do not change). Partners asked to see one venue's events (Faith via Iris, and Kelsey with the
+  Supernova calendar). It lists every location in the schedule, from every month, so the list does not change as
+  visitors page through months. The same place spelled differently ("BREWER", "Brewer ") is one option, named by the
+  spelling used most. Events with no location add no option. It works together with the Team dropdown, and it only
+  shows when there are at least two locations. Label and "All locations" wording are editable.
+- **"Only the locations I pick"** (Calendar > What to show > Locations): makes a single venue's calendar, for example
+  on a gym's own page, the way "Only the teams I pick" makes one team's.
+- **Links that open the calendar on one place or team:** `?location=Brewer` (when the dropdown is on) and
+  `?team=14 Sunrise`, in any case.
+- **Subscribe follows the picked location**, like it follows the picked team (feed `&loc=`, title "Subscribe to Brewer").
+- Empty messages name both filters ("No upcoming events for 14U Emerald at Brewer"), with a "Clear both filters" button.
+- `tests/calendar-locations-test.php` (21 checks): one name per venue, blanks dropped, picks, off by default.
+
+---
+
 ## [1.24.3] - 2026-12-18
 PATCH: the Table module's Table data section shows again in Beaver Builder 2.12.
 
