@@ -23,9 +23,6 @@ class DS_Design_Academy {
 
 	const SITE      = 'https://designacademy.leagueapps.com';
 	const CACHE_KEY = 'ds_academy_tutorials';
-	const REFRESH_HOOK = 'ds_academy_refresh';
-	const DEFAULT_PIN_URL   = 'https://designacademy.leagueapps.com/course/how-to-edit-your-website-a-beginners-guide-to-wordpress-beaverbuilder/';
-	const DEFAULT_PIN_LABEL = "How to Edit Your Website: A Beginner's Guide to WordPress & Beaver Builder";
 
 	private $settings;
 
@@ -61,24 +58,6 @@ class DS_Design_Academy {
 		if ( is_array( $cached ) ) {
 			return $cached;
 		}
-		return self::refresh();
-	}
-
-	/**
-	 * What is saved, with no remote call: the 6h list, else the last good list. The login page reads this, because
-	 * a visitor must never wait on the academy to reach the login form.
-	 */
-	public static function cached_tutorials() {
-		$cached = get_transient( self::CACHE_KEY );
-		if ( is_array( $cached ) ) {
-			return $cached;
-		}
-		$backup = get_option( self::CACHE_KEY . '_backup', array() );
-		return is_array( $backup ) ? $backup : array();
-	}
-
-	/** Fetch the newest tutorials now and save them. Also run from cron (REFRESH_HOOK) when the login page finds nothing saved. */
-	public static function refresh() {
 		$res = wp_remote_get(
 			self::SITE . '/wp-json/wp/v2/tutorial?per_page=5&orderby=date&order=desc&_fields=title,link,date',
 			array( 'timeout' => 8 )
@@ -88,14 +67,7 @@ class DS_Design_Academy {
 			set_transient( self::CACHE_KEY, get_option( self::CACHE_KEY . '_backup', array() ), 15 * MINUTE_IN_SECONDS );
 			return get_option( self::CACHE_KEY . '_backup', array() );
 		}
-		$list = self::parse( json_decode( wp_remote_retrieve_body( $res ), true ) );
-		set_transient( self::CACHE_KEY, $list, 6 * HOUR_IN_SECONDS );
-		update_option( self::CACHE_KEY . '_backup', $list, false );
-		return $list;
-	}
-
-	/** The REST rows reduced to title, link and date. Rows without both a title and a link are dropped. */
-	public static function parse( $rows ) {
+		$rows = json_decode( wp_remote_retrieve_body( $res ), true );
 		$list = array();
 		foreach ( ( is_array( $rows ) ? $rows : array() ) as $row ) {
 			$title = isset( $row['title']['rendered'] ) ? wp_strip_all_tags( (string) $row['title']['rendered'] ) : '';
@@ -109,13 +81,15 @@ class DS_Design_Academy {
 				'date'  => substr( (string) ( $row['date'] ?? '' ), 0, 10 ),
 			);
 		}
+		set_transient( self::CACHE_KEY, $list, 6 * HOUR_IN_SECONDS );
+		update_option( self::CACHE_KEY . '_backup', $list, false );
 		return $list;
 	}
 
 	public function render_widget() {
 		$pin_url   = ! empty( $this->settings['academy_pinned_url'] )
 			? esc_url( $this->settings['academy_pinned_url'] )
-			: self::DEFAULT_PIN_URL;
+			: self::SITE . '/course/how-to-edit-your-website-a-beginners-guide-to-wordpress-beaverbuilder/';
 		$pin_label = ! empty( $this->settings['academy_pinned_label'] )
 			? $this->settings['academy_pinned_label']
 			: __( "How to Edit Your Website: A Beginner's Guide to WordPress & Beaver Builder", 'ds-toolkit' );

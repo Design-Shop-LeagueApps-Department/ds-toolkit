@@ -8,12 +8,6 @@ All notable changes to DS Toolkit are documented here.
 For DS Launchpad 8. Built and tested on the LP8 local copy (ds-launchpad-8.local); no version bump until a release is approved.
 
 ### Added
-- **Design Academy card on the login page** (LeagueApps Custom Login > "Design Academy card on the login page", on by
-  default). Replaces the one-line "Need help?" link with a card under the login form: the newest Design Academy tutorial
-  with its date, the pinned "Start here" course (the same one the dashboard panel pins) and "Browse all tutorials". It
-  reads only the saved tutorial list (the dashboard panel's 6h cache, else its last good copy), so the login page never
-  waits on the academy; when nothing is saved yet it queues one background refresh (`ds_academy_refresh`). Only
-  designacademy.leagueapps.com links are shown, titles are set as text. Off = the old one-line link.
 - **`wp ds clone-init`**: the checks a fresh clone of the blueprint needs, in one pass, a dry run unless `--yes`: UABB
   licence (activated with the key the clone carries), ACF Pro licence (re-activated when the stored key belongs to the
   copied site's URL), WPMU DEV Dashboard (keyless or 5.0.0 and older is flagged; connected with `DS_WPMUDEV_KEY` from the
@@ -24,11 +18,7 @@ For DS Launchpad 8. Built and tested on the LP8 local copy (ds-launchpad-8.local
   mail the team (29 of 47 mu-plugin alerts in 30 days to 2026-10-21 were our own deploys). Same refusals as
   `wpe-tripwire-ack`: plain file names only, no symlinks, and any file with `eval(`, `base64_decode`, `gzinflate`,
   `gzuncompress`, `str_rot13` or `goto` is refused. Detection is unchanged. `DS_Tripwire::ack()` is the same for scripts.
-- Tests: `tests/login-academy-card-test.php` (14 checks), `tests/clone-init-ack-test.php` (23 checks).
-
-### Changed
-- `DS_Design_Academy`: the fetch is now `DS_Design_Academy::refresh()` / `parse()` / `cached_tutorials()` (same
-  endpoint, cache and fallback as before) so the login card can read the saved list.
+- Tests: `tests/clone-init-ack-test.php` (23 checks). The login page work moved to its own branch, `feat/lp8-login-design`.
 
 ---
 
