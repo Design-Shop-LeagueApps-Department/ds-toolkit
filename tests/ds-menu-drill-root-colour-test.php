@@ -18,6 +18,16 @@ if ( 'cli' !== PHP_SAPI ) { exit; } // a WP-CLI / php script: does nothing over 
  */
 
 define( 'ABSPATH', '/tmp/fake-wp/' );
+define( 'DS_TOOLKIT_PATH', dirname( __DIR__ ) . '/' );
+
+// Global Styles, for a drawer background set to a global colour.
+function get_option( $k ) {
+	return '_fl_builder_styles' === $k ? (object) array( 'colors' => array(
+		array( 'label' => 'Dark Background', 'color' => '#0e120f' ),
+		array( 'label' => 'Light Background', 'color' => '#f4f6f4' ),
+	) ) : array();
+}
+function sanitize_title( $s ) { return strtolower( preg_replace( '/\s+/', '-', $s ) ); }
 
 class DS_Module_UI {
 	/** The real one normalises a colour field; a hex gains its '#', a var() passes through. */
@@ -103,10 +113,34 @@ foreach ( array( array(), array( 'overlay_text' => '#ffffff' ) ) as $i => $o ) {
 		"case $i: same for the deeper panels" );
 }
 
-echo "\nThe hover rule that already existed is untouched\n";
-$css = flat( render( array( 'overlay_text_hover' => '#00ff00' ) ) );
-ok( false !== strpos( $css, '.ds-drill-panel.is-root .ds-drill-row:not(.ds-drill-cta):hover { color: #00ff00' ),
-	'overlay_text_hover still colours the root hover state' );
+echo "\nMenu Item Hover reaches the root label, which has had a colour of its own since 1.10.32\n";
+$root_hov = '\.ds-drill-panel\.is-root \.ds-drill-row:not\(\.ds-drill-cta\):hover';
+$css      = flat( render( array( 'overlay_text_hover' => '#00ff00' ) ) );
+ok( preg_match( "/$root_hov, \S+ \.ds-drill $root_hov \.ds-drill-label \{ color: #00ff00 !important/", $css ) === 1,
+	'overlay_text_hover colours the root row and label' );
+$css = flat( render() );
+ok( 0 === preg_match( "/$root_hov/", $css ), 'no hover colour set: no root hover rule' );
+
+echo "\nMenu Item Colour cleared: white or dark, whichever reads on the drawer\n";
+$cleared = array(
+	'default background'            => array( array(), '#ffffff' ),
+	'background cleared too'        => array( array( 'overlay_bg' => '' ), '#ffffff' ),
+	'dark hex'                      => array( array( 'overlay_bg' => '#0e120f' ), '#ffffff' ),
+	'light hex'                     => array( array( 'overlay_bg' => '#ffffff' ), '#0e1b2f' ),
+	'light global colour'           => array( array( 'overlay_bg' => 'var(--fl-global-light-background)' ), '#0e1b2f' ),
+);
+foreach ( $cleared as $name => $c ) {
+	$css = flat( render( array_merge( array( 'overlay_text' => '' ), $c[0] ) ) );
+	ok( false !== strpos( $css, "--ds-drill-text: {$c[1]};" ) && false !== strpos( $css, "--ds-drill-cta-bg: {$c[1]};" ),
+		"$name: text and CTA pill are {$c[1]}" );
+	ok( preg_match_all( "/\.ds-drill-label \{ color: {$c[1]} !important/", $css ) === 2, "$name: root and sub-panel labels follow" );
+}
+$css = flat( render( array( 'overlay_text' => '', 'overlay_bg' => 'var(--not-a-global)' ) ) );
+ok( false !== strpos( $css, '--ds-drill-text: ;' ), 'a background it cannot read: nothing is guessed' );
+$css = flat( render( array( 'overlay_text' => '#123456', 'overlay_bg' => '#ffffff' ) ) );
+ok( false !== strpos( $css, '--ds-drill-text: #123456;' ), 'a colour that is set is never replaced' );
+$css = flat( render( array( 'overlay_text' => '', 'overlay_bg' => '#0e120f', 'mobile_menu_style' => 'overlay' ) ) );
+ok( false === strpos( $css, 'color: #ffffff' ), 'mobile_menu_style=overlay still inherits the bar colours when cleared' );
 
 echo "\nThe overlay style is unaffected (it has its own rules)\n";
 $css = flat( render( array( 'mobile_menu_style' => 'overlay' ) ) );

@@ -20,6 +20,13 @@ $dhover     = $col( $settings->dropdown_text_hover ?? '' );
 $toggle_c   = $col( $settings->toggle_color ?? '' );
 $obg        = $col( $settings->overlay_bg ?? 'var(--fl-global-dark-background)' );
 $otext      = $col( $settings->overlay_text ?? 'var(--fl-global-white)' );
+if ( '' === $otext && 'overlay' !== ( $settings->mobile_menu_style ?? 'drill' ) ) {
+	// Field cleared: every drawer colour below would print empty and the rows would take the body or
+	// button colour. Use white or dark, whichever reads on the drawer (a plain white would vanish on a light one).
+	require_once DS_TOOLKIT_PATH . 'includes/class-ds-la-colors.php';
+	$opal  = DS_LA_Colors::palette( $obg ?: 'var(--fl-global-dark-background)', '' );
+	$otext = $opal ? $opal['on_brand'] : '';
+}
 $osub       = $col( $settings->overlay_subtext ?? '' ) ?: $otext; // overlay submenu link colour (falls back to the menu item colour)
 $otexthov   = $col( $settings->overlay_text_hover ?? '' );    // overlay menu item hover / active colour
 $oitembg    = $col( $settings->overlay_item_bg ?? '' );       // overlay menu item row background
@@ -460,8 +467,8 @@ if ( class_exists( 'FLBuilderCSS' ) ) {
 	   <button>, so with no rule here it inherits Beaver Builder's global button TEXT
 	   colour and renders dark on a dark drawer: 1.14:1 on absolutevb.com, 1.12:1 on
 	   dsstormbball, i.e. an invisible mobile menu. Only the :hover state was ever
-	   emitted for .is-root. $otext always resolves (it defaults to white), so this is
-	   safe to emit unconditionally. The label is named explicitly because BB's
+	   emitted for .is-root. $otext resolves even when the field is cleared (top of this
+	   file), so this is safe to emit unconditionally. The label is named explicitly because BB's
 	   `button *` paints the span, not the button. */ ?>
 	<?php echo $node; ?> .ds-drill .ds-drill-panel.is-root .ds-drill-row:not(.ds-drill-cta),
 	<?php echo $node; ?> .ds-drill .ds-drill-panel.is-root .ds-drill-row:not(.ds-drill-cta) .ds-drill-label { color: <?php echo $otext; ?> !important; }
@@ -478,12 +485,13 @@ if ( class_exists( 'FLBuilderCSS' ) ) {
 	<?php echo $node; ?> .ds-drill .ds-drill-panel:not(.is-root) .ds-drill-row:not(.ds-drill-cta) { background: <?php echo $osubbg; ?> !important; }
 	<?php endif; ?>
 	<?php if ( $osubhov ) : ?>
-	<?php /* The label carries its own colour (above), so hover has to name it too. */ ?>
+	<?php /* The label carries its own colour (above), so hover has to name it too, here and for the root. */ ?>
 	<?php echo $node; ?> .ds-drill .ds-drill-panel:not(.is-root) .ds-drill-row:not(.ds-drill-cta):hover,
 	<?php echo $node; ?> .ds-drill .ds-drill-panel:not(.is-root) .ds-drill-row:not(.ds-drill-cta):hover .ds-drill-label { color: <?php echo $osubhov; ?> !important; }
 	<?php endif; ?>
 	<?php if ( $otexthov ) : ?>
-	<?php echo $node; ?> .ds-drill .ds-drill-panel.is-root .ds-drill-row:not(.ds-drill-cta):hover { color: <?php echo $otexthov; ?> !important; }
+	<?php echo $node; ?> .ds-drill .ds-drill-panel.is-root .ds-drill-row:not(.ds-drill-cta):hover,
+	<?php echo $node; ?> .ds-drill .ds-drill-panel.is-root .ds-drill-row:not(.ds-drill-cta):hover .ds-drill-label { color: <?php echo $otexthov; ?> !important; }
 	<?php endif; ?>
 	<?php if ( ( $settings->button_full_mobile ?? 'yes' ) !== 'yes' ) : ?>
 	<?php echo $node; ?> .ds-drill .ds-drill-cta { display: inline-flex; width: auto; align-self: flex-start; }
