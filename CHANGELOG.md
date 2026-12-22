@@ -5,10 +5,10 @@ All notable changes to DS Toolkit are documented here.
 ---
 
 ## [1.25.1] - 2026-12-22
-PATCH: phone menu rows are always readable, and their hover colours work (Drill style).
+PATCH: phone menu rows and the close X no longer take the site's button text colour, and row hover colours work.
 
 ### Fixed
-- **Invisible rows in the phone menu's deeper levels.** A submenu row that opens another level is a button, so with
+- **Invisible rows in the phone menu's deeper levels (Drill style).** A submenu row that opens another level is a button, so with
   Submenu Item Colour blank, or the same as Menu Item Colour, it took the site's global button text colour: dark on a
   dark drawer on a site with dark button text. Found on bearcreeklax (About > Welcome). Those rows now always carry
   Submenu Item Colour, or Menu Item Colour when it is blank. The first level got the same fix in 1.10.32.
@@ -17,8 +17,11 @@ PATCH: phone menu rows are always readable, and their hover colours work (Drill 
 - **Menu Item Hover Colour works on the first level again.** It had no effect on the labels since 1.10.32.
 - **Menu Item Colour cleared to empty.** The rows took the body and button text colours (2.53:1 and 1:1 on a dark
   drawer) and the button at the bottom lost its background. The drawer now uses white or dark text, whichever reads on
-  its background. A colour that is set is never replaced, and the older Overlay style is unchanged.
-- `tests/ds-menu-drill-root-colour-test.php`: 31 checks (9 before).
+  its background. A colour that is set is never replaced, and the older Overlay style's rows are unchanged.
+- **Invisible close X.** With the hamburger's Icon / Label Colour blank (the default), the X and the word "Close" on the
+  open menu took the global button text colour. They now follow Menu Item Colour, in the Drill, Overlay and off-canvas
+  menus. The closed hamburger does not change.
+- `tests/ds-menu-drill-root-colour-test.php`: 36 checks (9 before).
 
 ---
 

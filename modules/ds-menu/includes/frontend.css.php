@@ -422,6 +422,10 @@ if ( class_exists( 'FLBuilderCSS' ) ) {
 	/* Pin the open hamburger to the viewport corner so it can never overlap the items
 	   (it sits in the header flow otherwise, which is what caused the overlap). */
 	<?php echo $open; ?> .ds-menu-toggle { position: fixed; top: 16px; top: max(16px, env(safe-area-inset-top)); right: 18px; right: max(18px, env(safe-area-inset-right)); margin: 0; z-index: 100001; color: <?php echo $otext; ?> !important; background: transparent !important; border-color: <?php echo $otext; ?>; }
+	<?php /* The X and its label must take that colour too. The `toggle *` rule above only exists when an Icon / Label
+	   Colour is set; with it blank, BB's `button *` painted them in the global button text colour: an X nobody could
+	   see on a dark drawer. Open state only, so the closed hamburger keeps the colour it has. */ ?>
+	<?php echo $open; ?> .ds-menu-toggle * { color: inherit !important; }
 
 	<?php
 	/* Overlay item divider. */

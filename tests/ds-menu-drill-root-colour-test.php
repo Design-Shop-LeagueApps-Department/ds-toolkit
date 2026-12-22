@@ -142,6 +142,13 @@ ok( false !== strpos( $css, '--ds-drill-text: #123456;' ), 'a colour that is set
 $css = flat( render( array( 'overlay_text' => '', 'overlay_bg' => '#0e120f', 'mobile_menu_style' => 'overlay' ) ) );
 ok( false === strpos( $css, 'color: #ffffff' ), 'mobile_menu_style=overlay still inherits the bar colours when cleared' );
 
+echo "\nThe close X and its label follow Menu Item Colour, whatever the Icon / Label Colour\n";
+$open_x = '.ds-menu-wrap.ds-menu-open .ds-menu-toggle * { color: inherit !important; }';
+foreach ( array( 'drill' => array(), 'overlay' => array( 'mobile_menu_style' => 'overlay' ), 'off-canvas' => array( 'layout' => 'offcanvas' ), 'icon colour set' => array( 'toggle_color' => '#c81e1e' ) ) as $name => $o ) {
+	ok( false !== strpos( flat( render( $o ) ), $open_x ), "$name: everything inside the open toggle inherits its colour" );
+}
+ok( false === strpos( flat( render() ), '.ds-menu-wrap .ds-menu-toggle * {' ), 'icon colour blank: the closed hamburger is left alone' );
+
 echo "\nThe overlay style is unaffected (it has its own rules)\n";
 $css = flat( render( array( 'mobile_menu_style' => 'overlay' ) ) );
 ok( false === strpos( $css, 'ds-drill-panel.is-root' ),
