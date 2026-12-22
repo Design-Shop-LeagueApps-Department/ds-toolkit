@@ -11,6 +11,10 @@ if ( 'cli' !== PHP_SAPI ) { exit; } // a WP-CLI / php script: does nothing over 
  * rule it inherits Beaver Builder's global button TEXT colour. On a site whose global button
  * text is dark (set for AA on a light brand button) the whole mobile menu renders dark on a
  * dark drawer: measured 1.14:1 and 1.12:1 — an invisible main navigation on phones.
+ *
+ * The same trap one level down (bearcreeklax 2026-12-22): the sub-panel rule was only emitted
+ * when Overlay Subtext differed from Overlay Text, so with it blank or equal a sub-panel row
+ * that opens a third level (also a <button>) measured 1:1. It must always be emitted.
  */
 
 define( 'ABSPATH', '/tmp/fake-wp/' );
@@ -70,11 +74,33 @@ $css = flat( render( array( 'overlay_text' => '#ffffff', 'overlay_subtext' => '#
 ok( preg_match( '/\.ds-drill-panel:not\(\.is-root\) \.ds-drill-row:not\(\.ds-drill-cta\) \.ds-drill-label \{ color: #cccccc/', $css ) === 1,
 	'overlay_subtext reaches the sub-panel label' );
 
+echo "\nThe deeper panels get a colour even when Subtext is blank or equal to Text\n";
+$sub_label = '\.ds-drill-panel:not\(\.is-root\) \.ds-drill-row:not\(\.ds-drill-cta\)';
+$cases     = array(
+	'default settings'       => array( array(), 'var\(--fl-global-white\)' ),
+	'subtext blank'          => array( array( 'overlay_text' => '#ff0088', 'overlay_subtext' => '' ), '#ff0088' ),
+	'subtext equal to text'  => array( array( 'overlay_text' => '#ffffff', 'overlay_subtext' => '#ffffff' ), '#ffffff' ),
+);
+foreach ( $cases as $name => $c ) {
+	$css = flat( render( $c[0] ) );
+	ok( preg_match( "/$sub_label, \S+ \.ds-drill $sub_label \.ds-drill-label \{ color: {$c[1]} !important/", $css ) === 1,
+		"$name: the sub-panel row and label carry the colour" );
+}
+
+echo "\nSubtext hover reaches the label, which now always has a colour of its own\n";
+foreach ( array( '', '#ffffff', '#cccccc' ) as $sub ) {
+	$css = flat( render( array( 'overlay_text' => '#ffffff', 'overlay_subtext' => $sub, 'overlay_subtext_hover' => '#ffd400' ) ) );
+	ok( preg_match( "/$sub_label:hover, \S+ \.ds-drill $sub_label:hover \.ds-drill-label \{ color: #ffd400 !important/", $css ) === 1,
+		'subtext "' . $sub . '": hover colours the sub-panel row and label' );
+}
+
 echo "\nThe CTA pill is never repainted by these rules\n";
 foreach ( array( array(), array( 'overlay_text' => '#ffffff' ) ) as $i => $o ) {
 	$css = flat( render( $o ) );
 	ok( false === strpos( $css, '.is-root .ds-drill-row .ds-drill-label {' ),
 		"case $i: no rule targets the row without excluding .ds-drill-cta" );
+	ok( false === strpos( $css, '.ds-drill-panel:not(.is-root) .ds-drill-row .ds-drill-label {' ),
+		"case $i: same for the deeper panels" );
 }
 
 echo "\nThe hover rule that already existed is untouched\n";

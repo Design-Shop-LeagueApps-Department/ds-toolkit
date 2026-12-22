@@ -467,16 +467,20 @@ if ( class_exists( 'FLBuilderCSS' ) ) {
 	<?php echo $node; ?> .ds-drill .ds-drill-panel.is-root .ds-drill-row:not(.ds-drill-cta) .ds-drill-label { color: <?php echo $otext; ?> !important; }
 	<?php /* Full parity with the overlay's Style-tab semantics:
 	   subtext colours the deeper (submenu-equivalent) panels, the hover colours
-	   apply per level, and the CTA honours Full Width in Mobile Overlay. */ ?>
-	<?php if ( $osub && $osub !== $otext ) : ?>
+	   apply per level, and the CTA honours Full Width in Mobile Overlay.
+	   Same trap as the root rows: a sub-panel row that opens another level is a
+	   <button>, so this must be emitted even when subtext is blank or equal to the
+	   menu item colour ($osub falls back to $otext). It used to be skipped then, and
+	   the row rendered in the global button text colour: 1:1 on bearcreeklax. */ ?>
 	<?php echo $node; ?> .ds-drill .ds-drill-panel:not(.is-root) .ds-drill-row:not(.ds-drill-cta),
 	<?php echo $node; ?> .ds-drill .ds-drill-panel:not(.is-root) .ds-drill-row:not(.ds-drill-cta) .ds-drill-label { color: <?php echo $osub; ?> !important; }
-	<?php endif; ?>
 	<?php if ( $osubbg ) : ?>
 	<?php echo $node; ?> .ds-drill .ds-drill-panel:not(.is-root) .ds-drill-row:not(.ds-drill-cta) { background: <?php echo $osubbg; ?> !important; }
 	<?php endif; ?>
 	<?php if ( $osubhov ) : ?>
-	<?php echo $node; ?> .ds-drill .ds-drill-panel:not(.is-root) .ds-drill-row:not(.ds-drill-cta):hover { color: <?php echo $osubhov; ?> !important; }
+	<?php /* The label carries its own colour (above), so hover has to name it too. */ ?>
+	<?php echo $node; ?> .ds-drill .ds-drill-panel:not(.is-root) .ds-drill-row:not(.ds-drill-cta):hover,
+	<?php echo $node; ?> .ds-drill .ds-drill-panel:not(.is-root) .ds-drill-row:not(.ds-drill-cta):hover .ds-drill-label { color: <?php echo $osubhov; ?> !important; }
 	<?php endif; ?>
 	<?php if ( $otexthov ) : ?>
 	<?php echo $node; ?> .ds-drill .ds-drill-panel.is-root .ds-drill-row:not(.ds-drill-cta):hover { color: <?php echo $otexthov; ?> !important; }

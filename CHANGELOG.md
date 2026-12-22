@@ -4,6 +4,20 @@ All notable changes to DS Toolkit are documented here.
 
 ---
 
+## [1.25.1] - 2026-12-22
+PATCH: phone menu rows inside a submenu are always readable.
+
+### Fixed
+- **Invisible rows in the phone menu's deeper levels (Drill style).** A submenu row that opens another level is a
+  button, so with Submenu Item Colour blank, or the same as Menu Item Colour, it took the site's global button text
+  colour: dark on a dark drawer on a site with dark button text. Found on bearcreeklax (About > Welcome). Those rows
+  now always carry Submenu Item Colour, or Menu Item Colour when it is blank. The first level got the same fix in 1.10.32.
+- **Submenu Item Hover Colour reaches every submenu row.** It was skipped on rows that open another level, and on all
+  submenu rows when Submenu Item Colour was different from Menu Item Colour.
+- `tests/ds-menu-drill-root-colour-test.php`: 8 more checks (6 fail without the fix).
+
+---
+
 ## [1.25.0] - 2026-12-21
 MINOR: the Calendar module can filter by location.
 
