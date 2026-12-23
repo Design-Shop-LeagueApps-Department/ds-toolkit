@@ -32,6 +32,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 require_once __DIR__ . '/class-ds-data-client.php';
+require_once __DIR__ . '/class-ds-program-plans.php';
 
 class DS_Programs_Data {
 
@@ -258,7 +259,9 @@ class DS_Programs_Data {
 		if ( false === get_transient( 'ds_programs_seasons' ) ) {
 			self::remember_values( $raw['rows'] ); // a copy cached before 1.10.40 teaches the builder pickers at once
 		}
-		$programs = self::build_rows( $raw['rows'], $overrides, $format, $grouping );
+		// Recurring billing prices are not in the feed: what is known of them is added here, per program.
+		$with     = DS_Program_Plans::attach( $raw['rows'], wp_list_pluck( $sites, 'site_id' ) );
+		$programs = self::build_rows( $with, $overrides, $format, $grouping );
 		return array( 'programs' => $programs, 'stale' => $raw['stale'], 'errors' => $raw['errors'], 'fetched' => $raw['fetched'], 'unavailable' => ! empty( $raw['unavailable'] ) );
 	}
 
@@ -384,7 +387,23 @@ class DS_Programs_Data {
 	public static function hooks() {
 		if ( ! has_action( self::REFRESH_HOOK, array( __CLASS__, 'refresh' ) ) ) {
 			add_action( self::REFRESH_HOOK, array( __CLASS__, 'refresh' ) );
+			add_action( DS_Program_Plans::HOOK, array( 'DS_Program_Plans', 'run' ) );
 		}
+	}
+
+	/** The program list this site already holds for these LeagueApps sites, fresh or last good. Never asks LeagueApps. */
+	public static function kept_rows( array $ids ) {
+		$by = array();
+		foreach ( self::configured_sites() as $s ) { $by[ (string) $s['site_id'] ] = $s; }
+		$sites = array();
+		foreach ( $ids as $id ) {
+			if ( ! isset( $by[ (string) $id ] ) ) { return array(); } // removed from the settings since
+			$sites[] = $by[ (string) $id ];
+		}
+		$key = self::cache_key( $sites );
+		$hit = get_transient( $key );
+		$hit = ( is_array( $hit ) && ! empty( $hit['rows'] ) ) ? $hit : self::good( $key );
+		return $hit ? $hit['rows'] : array();
 	}
 
 	/**
@@ -830,6 +849,18 @@ class DS_Programs_Data {
 			'parentId'   => 0,
 		);
 
+		// Recurring billing: the fee in the feed is not what anyone pays (see DS_Program_Plans).
+		$plans = $children ? null : DS_Program_Plans::offers( $row, 0 === strpos( (string) self::fee_pick( $row, $master )[0], 'team' ) ? 'team' : 'player' );
+		if ( null !== $plans ) {
+			$out['price']           = DS_Program_Plans::text( $plans );
+			$out['priceTiers']      = array();
+			$out['priceFee']        = '';
+			$out['teamPrice']       = '' === $out['teamPrice'] ? '' : DS_Program_Plans::team_text( $row );
+			$out['teamPlayerPrice'] = '' === $out['teamPlayerPrice'] ? '' : DS_Program_Plans::team_text( $row );
+		} elseif ( $children && false !== strpos( $out['price'], ' ' ) ) {
+			$out['priceFee'] = ''; // a group priced from its recurring sub-programs
+		}
+
 		// Field mapping: a partner's typed convention replaces the derived value.
 		foreach ( $overrides as $target => $source ) {
 			if ( ! isset( $out[ $target ] ) || ! is_string( $source ) || '' === $source ) { continue; }
@@ -1025,13 +1056,21 @@ class DS_Programs_Data {
 	 * "$30-$60" when they differ), because the fee usually lives on the child.
 	 */
 	private static function price_of_group( $master, array $children ) {
+		$fees = $offers = array();
+		$recurring = false;
+		foreach ( $children as $c ) {
+			$plans = is_array( $c ) ? DS_Program_Plans::offers( $c, 0 === strpos( (string) self::fee_pick( $c, $master )[0], 'team' ) ? 'team' : 'player' ) : null;
+			if ( null !== $plans ) {
+				$recurring = true;
+				$offers    = array_merge( $offers, $plans );
+				continue;
+			}
+			$v = is_array( $c ) ? self::current_fee( $c, $master ) : null;
+			if ( null !== $v ) { $fees[] = $v; $offers[] = array( $v, $v, '' ); }
+		}
+		if ( $recurring ) { return DS_Program_Plans::text( $offers ); }
 		$own = self::current_fee( $master, null );
 		if ( null !== $own ) { return self::money( $own ); }
-		$fees = array();
-		foreach ( $children as $c ) {
-			$v = is_array( $c ) ? self::current_fee( $c, $master ) : null;
-			if ( null !== $v ) { $fees[] = $v; }
-		}
 		if ( ! $fees ) { return ''; }
 		$lo = min( $fees ); $hi = max( $fees );
 		return $lo == $hi ? self::money( $lo ) : self::money( $lo ) . '-' . self::money( $hi );
@@ -1182,6 +1221,7 @@ class DS_Programs_Data {
 			delete_transient( $k . '_lock' );
 			delete_transient( $k . '_queued' );
 		}
+		DS_Program_Plans::expire();
 		// The Calendar module keeps its own schedule cache; one refresh clears both.
 		do_action( 'ds_programs_flushed' );
 		// Belt and braces for database-backed rows written before the registry existed: the fresh feed copies
@@ -1215,7 +1255,7 @@ class DS_Programs_Data {
 	 * `ds_programs_fetch` with the entry, for a site that wants its own log.
 	 *
 	 * Entry: t, site, ok, code, tries (HTTP requests this fetch made,
-	 * retries included), ms, rows, err, why (first | expired | flush | refresh).
+	 * retries included), ms, rows, err, why (first | expired | flush | refresh | plans).
 	 */
 	private static function record( array $e ) {
 		$e['t'] = time();
@@ -1232,9 +1272,9 @@ class DS_Programs_Data {
 		// above stays short. Keys sort as strings, so pruning is a compare.
 		$h = gmdate( 'YmdH', $e['t'] );
 		if ( ! isset( $hours[ $h ] ) || ! is_array( $hours[ $h ] ) ) { $hours[ $h ] = array( 0, 0, 0 ); }
-		// A Calendar schedule batch counts its requests and failures, but not as a listing
-		// fetch, so it never pushes the Programs "fetches vs budget" check over.
-		if ( 0 !== strpos( (string) ( $e['why'] ?? '' ), 'calendar' ) ) { $hours[ $h ][0]++; }
+		// A Calendar schedule batch or a run over program pages counts its requests and failures, but
+		// not as a listing fetch, so it never pushes the Programs "fetches vs budget" check over.
+		if ( 0 !== strpos( (string) ( $e['why'] ?? '' ), 'calendar' ) && 'plans' !== ( $e['why'] ?? '' ) ) { $hours[ $h ][0]++; }
 		$hours[ $h ][1] += max( 1, (int) $e['tries'] );
 		if ( empty( $e['ok'] ) ) { $hours[ $h ][2]++; }
 		$cut = gmdate( 'YmdH', $e['t'] - DAY_IN_SECONDS );
