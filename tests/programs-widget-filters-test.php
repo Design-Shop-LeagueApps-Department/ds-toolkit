@@ -163,5 +163,11 @@ $rows = array(
 );
 chk( 'the widget\'s four choices', lists( $rows, 'programState' ), array( 'In Season' => array( 2, 3 ), 'Open for Registration' => array( 0, 3 ), 'Open for Registration or Opening Soon' => array( 0, 1, 3 ), 'Upcoming' => array( 0, 1, 4, 5, 6 ) ) );
 
+echo "one element per value (an emoji in a name stays beside its text on phone cards)\n";
+$h = html( array( row( 1, "\u{2B50}\u{2B50}2nd Grade", null, null ), row( 2, 'B', null, null ) ), array( 'columns' => array( array( 'col_key' => 'program' ), array( 'col_key' => 'season' ), array( 'col_key' => 'register' ) ) ) );
+chk( 'the value is wrapped once', substr_count( $h, "<span class=\"ds-programs-val\">\u{2B50}\u{2B50}2nd Grade</span></td>" ), 1 );
+chk( 'an empty value leaves the cell empty, so phones still hide it', preg_match_all( '~ds-programs-td--season"[^>]*></td>~', $h ), 2 );
+chk( 'the register cell is not wrapped', preg_match( '~ds-programs-td--register"[^>]*><span class="ds-programs-val"~', $h ), 0 );
+
 echo $fails ? "\n$fails FAILED\n" : "\nALL PASS\n";
 exit( $fails ? 1 : 0 );

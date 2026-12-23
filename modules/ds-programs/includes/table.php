@@ -333,7 +333,10 @@ $row_attrs = function ( $i, $r ) use ( $cols, $filters, $sortable, $sort_val, $r
 					<tr class="ds-programs-row<?php echo ! empty( $r['soldOut'] ) ? ' is-soldout' : ''; echo ! empty( $r['canceled'] ) ? ' is-canceled' : ''; echo ! empty( $r['isMaster'] ) ? ' is-master' : ''; echo ! empty( $r['parentId'] ) ? ' is-child' : ''; ?>"<?php echo $row_attrs( $i, $r ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $row_attrs ?>>
 						<?php foreach ( $cols as $ckey => $c ) : ?>
 							<td class="ds-programs-td ds-programs-td--<?php echo esc_attr( $ckey ); ?>" data-label="<?php echo esc_attr( 'register' === $ckey ? '' : $c['label'] ); ?>"><?php
-								echo $cell( $ckey, $r ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $cell
+								// One element per value: the phone card's cell is a flex row, and WordPress turns each emoji in a
+								// name into its own <img>, which that row would space apart. An empty cell stays empty (hidden there).
+								$html = $cell( $ckey, $r );
+								echo '' === $html || 'register' === $ckey ? $html : '<span class="ds-programs-val">' . $html . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $cell
 							?></td>
 						<?php endforeach; ?>
 					</tr>

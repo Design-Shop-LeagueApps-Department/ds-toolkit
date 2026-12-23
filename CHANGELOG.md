@@ -4,6 +4,17 @@ All notable changes to DS Toolkit are documented here.
 
 ---
 
+## [1.26.1] - 2026-12-24
+PATCH: emoji in program names stay together on phone and tablet cards.
+
+### Fixed
+- **Programs: spread-out emoji.** On phones and tablets each program is a card, and a name such as "⭐⭐2nd Grade" showed
+  its stars far apart. WordPress turns each emoji into a small image, and the card spaced those images like separate
+  values. Each value is now one element. Desktop tables look the same as before.
+- `tests/programs-widget-filters-test.php`: 3 more checks (40).
+
+---
+
 ## [1.26.0] - 2026-12-24
 MINOR: the Programs module has every filter that LeagueApps' own listing widget has.
 
