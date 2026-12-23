@@ -179,12 +179,17 @@ foreach ( $cols as $ckey => $c ) { $col_types[ $ckey ] = $sort_val( $ckey, array
 $parent_i = array();
 foreach ( $rows as $i => $r ) { if ( ! empty( $r['isMaster'] ) ) { $parent_i[ (int) $r['programId'] ] = $i; } }
 
+$age_choices = isset( $filters['age'] ) ? DS_Programs_Data::age_choices( $rows ) : array();
+
 /** The attributes every row element carries, in either layout. */
-$row_attrs = function ( $i, $r ) use ( $cols, $filters, $sortable, $sort_val, $rows, $parent_i ) {
+$row_attrs = function ( $i, $r ) use ( $cols, $filters, $sortable, $sort_val, $rows, $parent_i, $age_choices ) {
 	$search = array();
 	foreach ( $cols as $ckey => $c ) { if ( 'register' !== $ckey ) { $search[] = (string) ( $r[ $ckey ] ?? '' ); } }
 	$a  = ' data-i="' . (int) $i . '" data-search="' . esc_attr( strtolower( implode( ' ', array_filter( $search ) ) ) ) . '"';
-	foreach ( $filters as $fkey => $f ) { $a .= ' data-f-' . esc_attr( strtolower( $fkey ) ) . '="' . esc_attr( trim( (string) ( $r[ $fkey ] ?? '' ) ) ) . '"'; }
+	foreach ( $filters as $fkey => $f ) {
+		$fval = 'age' === $fkey ? implode( ',', DS_Programs_Data::ages_open( $r, $age_choices ) ) : trim( (string) ( $r[ $fkey ] ?? '' ) );
+		$a   .= ' data-f-' . esc_attr( strtolower( $fkey ) ) . '="' . esc_attr( $fval ) . '"';
+	}
 	// A nested sub-program sorts by its main program's values, so a group moves
 	// as one block whatever column is sorted; row order settles the rest.
 	$sort_row = $r;

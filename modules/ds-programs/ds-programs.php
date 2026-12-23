@@ -351,6 +351,7 @@ class DS_Programs_Module extends FLBuilderModule {
 
 	/** Options for one filter, ordered the way a person expects. */
 	public function filter_values( $key, array $rows ) {
+		if ( 'age' === $key ) { return DS_Programs_Data::age_choices( $rows ); }
 		$cat  = DS_Programs_Data::catalog();
 		$sort = $cat[ $key ]['sort'] ?? 'natural';
 		$vals = array();

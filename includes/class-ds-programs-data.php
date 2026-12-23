@@ -184,7 +184,9 @@ class DS_Programs_Data {
 			// End Date, which the module had no column for.
 			'regEnd'          => array( 'label' => __( 'Registration End Date', $t ), 'all' => '',                       'column' => true,  'filter' => false, 'sort' => 'natural', 'nowrap' => true ),
 			'time'            => array( 'label' => __( 'Time', $t ),               'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural' ),
-			'age'             => array( 'label' => __( 'Age', $t ),                'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural', 'nowrap' => true ),
+			// As a filter: one option per age, matched against each program's age limits, as the hosted widget's Age
+			// filter does ("7" lists a 6-11 class). The column keeps showing the range.
+			'age'             => array( 'label' => __( 'Age', $t ),                'all' => __( 'All Ages', $t ),          'column' => true,  'filter' => true,  'sort' => 'natural', 'nowrap' => true, 'multi' => true ),
 			'playerSpots'     => array( 'label' => __( 'Player Spots Left', $t ),  'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural', 'align' => 'center', 'nowrap' => true ),
 			'freeAgentSpots'  => array( 'label' => __( 'Free Agent Spots Left', $t ), 'all' => '',                         'column' => true,  'filter' => false, 'sort' => 'natural', 'align' => 'center', 'nowrap' => true ),
 			'teamSpots'       => array( 'label' => __( 'Team Spots Left', $t ),    'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural', 'align' => 'center', 'nowrap' => true ),
@@ -827,6 +829,7 @@ class DS_Programs_Data {
 			'regEnd'          => self::date_one( self::reg_last_day( $reg_end ), $format['date'] ?? 'numeric' ),
 			'time'            => $inherit( 'scheduleTimes' ),
 			'age'             => self::age_range( $num( 'minAgeLimit' ), $num( 'maxAgeLimit' ) ),
+			'ageSpans'        => self::age_spans( $row, $master, $children ),
 			'playerSpots'     => $count( 'remainingPlayers' ),
 			'freeAgentSpots'  => $count( 'remainingFreeAgents' ),
 			'teamSpots'       => $count( 'remainingTeamCount' ),
@@ -1044,6 +1047,53 @@ class DS_Programs_Data {
 		if ( $min ) { return $min . '+'; }
 		/* translators: %d: an age */
 		return $max ? sprintf( __( 'Up to %d', 'ds-toolkit' ), $max ) : '';
+	}
+
+	/**
+	 * The age limits a row covers, as [min, max] pairs (0 = no limit on that side). A main program
+	 * listed with its sub-programs covers each of theirs. Empty = open to any age.
+	 */
+	private static function age_spans( $row, $master, array $children ) {
+		$parent = $children ? $row : $master;
+		$spans  = array();
+		foreach ( $children ?: array( $row ) as $p ) {
+			$span = array();
+			foreach ( array( 'minAgeLimit', 'maxAgeLimit' ) as $f ) {
+				$v      = $p[ $f ] ?? ( $parent[ $f ] ?? null );
+				$span[] = is_numeric( $v ) && $v > 0 ? (int) $v : 0;
+			}
+			if ( ! array_filter( $span ) ) { return array(); }
+			$spans[] = $span;
+		}
+		return $spans;
+	}
+
+	/**
+	 * The ages the Age filter offers: every age inside a program's limits. A limit open on one side,
+	 * or one as wide as 18-99, names only its first age, so adult leagues do not fill the list.
+	 */
+	public static function age_choices( array $rows ) {
+		$ages = array();
+		foreach ( $rows as $r ) {
+			foreach ( (array) ( $r['ageSpans'] ?? array() ) as $s ) {
+				$from = $s[0] ?: $s[1];
+				$to   = $s[1] ?: $s[0];
+				if ( $to - $from > 30 ) { $to = $from; }
+				for ( $a = $from; $a <= $to; $a++ ) { $ages[ $a ] = (string) $a; }
+			}
+		}
+		ksort( $ages );
+		return array_values( $ages );
+	}
+
+	/** The offered ages a row is open to. A program with no age limit is open to all of them. */
+	public static function ages_open( array $r, array $choices ) {
+		$spans = (array) ( $r['ageSpans'] ?? array() );
+		if ( ! $spans ) { return $choices; }
+		return array_values( array_filter( $choices, function ( $a ) use ( $spans ) {
+			foreach ( $spans as $s ) { if ( $a >= $s[0] && ( ! $s[1] || $a <= $s[1] ) ) { return true; } }
+			return false;
+		} ) );
 	}
 
 	public static function money( $v ) {
