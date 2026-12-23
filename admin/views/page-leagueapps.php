@@ -17,7 +17,7 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 $la_flush_url = wp_nonce_url( admin_url( 'admin-post.php?action=ds_programs_flush' ), 'ds_programs_flush' );
-$la_why       = array( 'first' => 'first load', 'expired' => 'cache expired', 'flush' => 'manual refresh', 'refresh' => 'background refresh' );
+$la_why       = array( 'first' => 'first load', 'expired' => 'cache expired', 'flush' => 'manual refresh', 'refresh' => 'background refresh', 'plans' => 'recurring prices' );
 $la_roster    = ! empty( $roster_module_on ) && class_exists( 'DS_Roster_Data' );
 $la_note      = $la_roster ? get_transient( 'ds_la_roster_msg_' . get_current_user_id() ) : false;
 if ( $la_note ) {
@@ -29,7 +29,7 @@ $la_last = array();
 foreach ( (array) $la_ledger_all as $la_e ) {
 	$la_e = (array) $la_e;
 	$la_s = (string) ( $la_e['site'] ?? '' );
-	if ( '' !== $la_s && ! isset( $la_last[ $la_s ] ) ) {
+	if ( '' !== $la_s && 'plans' !== ( $la_e['why'] ?? '' ) && ! isset( $la_last[ $la_s ] ) ) {
 		$la_last[ $la_s ] = $la_e;
 	}
 }

@@ -61,7 +61,8 @@ $tier_txt  = array(
 $price_html = function ( $r ) use ( $show_tier, $show_fee, $tier_txt ) {
 	$amt = trim( (string) ( $r['price'] ?? '' ) );
 	if ( '' === $amt ) { return ''; }
-	$out  = '<span class="ds-programs-price-amt">' . esc_html( $amt ) . '</span>';
+	// "$125 / month" stays on one line; "$75 / year or $125 / month" may break at "or".
+	$out  = '<span class="ds-programs-price-amt">' . str_replace( ' / ', '&nbsp;/&nbsp;', esc_html( $amt ) ) . '</span>';
 	$fee  = (string) ( $r['priceFee'] ?? '' );
 	if ( $show_fee && '' !== $fee ) {
 		/* translators: %s: a percentage such as 3% */
@@ -157,7 +158,7 @@ $sort_val = function ( $key, $r ) {
 		case 'month':     return array( DS_Programs_Data::month_rank( $r['month'] ), 'num' );
 		case 'ageGroup':  return array( DS_Programs_Data::age_rank( $r['ageGroup'] ), 'num' );
 		case 'days':      return array( '' === $r['days'] ? 99 : DS_Programs_Data::day_rank( explode( ',', $r['days'] )[0] ), 'num' );
-		case 'price':     return array( '' === $r['price'] ? 0 : (float) preg_replace( '/[^\d.]/', '', $r['price'] ), 'num' );
+		case 'price':     return array( preg_match( '/\d[\d,]*(?:\.\d+)?/', $r['price'], $m ) ? (float) str_replace( ',', '', $m[0] ) : 0, 'num' ); // a range sorts by its lowest price
 		case 'spots':     return array( '' === $r['spots'] ? 999999 : (int) $r['spots'], 'num' );
 		case 'regEnd':    return array( (int) ( $r['regEndTs'] ?? 0 ), 'num' );
 		case 'playerSpots': case 'freeAgentSpots': case 'teamSpots':

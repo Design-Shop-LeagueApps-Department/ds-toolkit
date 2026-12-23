@@ -30,7 +30,7 @@ class DS_Toolkit_Lifecycle {
 		'ds_tripwire_daily', 'ds_tripwire_content', 'ds_tripwire_mailcheck',
 		'ds_hq_link_enroll', 'ds_hq_link_checkin', 'ds_hq_link_flush', 'ds_hq_update_run', 'ds_hq_plugin_update_run',
 		'ds_la_roster_sync', 'ds_la_roster_continue', 'ds_la_roster_photos',
-		'ds_calendar_refresh', 'ds_programs_refresh',
+		'ds_calendar_refresh', 'ds_programs_refresh', 'ds_programs_plans_read',
 		'ds_table_sync', 'ds_table_refresh',
 	);
 
@@ -48,7 +48,7 @@ class DS_Toolkit_Lifecycle {
 		'ds_mailcheck_result', 'ds_mailcheck_to', 'ds_mailcheck_token',
 		'ds_bot_shield_events', 'ds_bot_shield_iplog', 'ds_bot_shield_totals',
 		'ds_origin_guard_state', 'ds_partner_role_state',
-		'ds_la_private_keys', 'ds_la_key_audit', 'ds_programs_ledger',
+		'ds_la_private_keys', 'ds_la_key_audit', 'ds_programs_ledger', 'ds_programs_plans', 'ds_programs_plans_lock',
 		'ds_academy_tutorials_backup', 'ds_school_emblems_index_last',
 	);
 
