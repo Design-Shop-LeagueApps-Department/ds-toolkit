@@ -135,7 +135,7 @@ class DS_Programs_Module extends FLBuilderModule {
 	public static function map_target_options() {
 		$out = array();
 		foreach ( DS_Programs_Data::catalog() as $k => $f ) {
-			if ( in_array( $k, array( 'register', 'price', 'spots' ), true ) ) { continue; }
+			if ( in_array( $k, array( 'register', 'price', 'spots', 'programState', 'regType' ), true ) ) { continue; }
 			$out[ $k ] = $f['label'];
 		}
 		return $out;

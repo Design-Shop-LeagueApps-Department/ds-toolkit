@@ -1,12 +1,14 @@
 <?php
 if ( 'cli' !== PHP_SAPI ) { exit; } // a php script: does nothing over HTTP
 /**
- * LeagueApps Programs: the Age filter lists one option per age and matches each program's age limits.
+ * LeagueApps Programs: every filter in the hosted widget's Filters tab is in the module, and lists the
+ * same programs.
  *
- *   php tests/programs-age-filter-test.php
+ *   php tests/programs-widget-filters-test.php
  *
- * The hosted LeagueApps widget has this filter; the module had an Age column only, and Age Group lists
- * the sub-programs' names. The expected rows per age below were read off a live hosted widget.
+ * Until 1.26.0 Age, Program Code, Program State and Registration Type were missing, and the Program Code
+ * column was always blank (it read integrationCode; the feed's field is "code"). The rows per age below
+ * were read off a live hosted widget; the other rules come from the widget's own code.
  */
 define( 'ABSPATH', '/tmp/fake-wp/' );
 define( 'DS_TOOLKIT_PATH', dirname( __DIR__ ) . '/' );
@@ -46,9 +48,9 @@ function chk( $l, $g, $w ) { global $fails; $ok = ( $g === $w ); if ( ! $ok ) { 
 
 $norm = new ReflectionMethod( 'DS_Programs_Data', 'normalize' );
 if ( PHP_VERSION_ID < 80100 ) { $norm->setAccessible( true ); }
-function row( $id, $name, $min, $max, $master = 0, array $masters = array(), array $children = array() ) {
+function row( $id, $name, $min, $max, $master = 0, array $masters = array(), array $children = array(), array $more = array() ) {
 	global $norm;
-	$raw = array( 'programId' => $id, 'name' => $name, 'type' => 'CLUBTEAM', 'state' => 'UPCOMING', 'masterProgramId' => $master, 'minAgeLimit' => $min, 'maxAgeLimit' => $max );
+	$raw = $more + array( 'programId' => $id, 'name' => $name, 'type' => 'CLUBTEAM', 'state' => 'UPCOMING', 'masterProgramId' => $master, 'minAgeLimit' => $min, 'maxAgeLimit' => $max );
 	return $norm->invoke( null, $raw, $masters, array(), array(), $children );
 }
 class Age_Module extends DS_Programs_Module {
@@ -107,6 +109,59 @@ chk( 'no ages in LeagueApps: the filter hides itself', options( html( array( row
 $h = html( $rows, array( 'filters' => array( array( 'filter_key' => 'season' ) ) ) );
 chk( 'other filters: no Age list and no age attribute', array( options( $h ), strpos( $h, 'data-f-age=' ) ), array( null, false ) );
 chk( 'Age is not in the default filters', false === strpos( preg_replace( '~\'ageGroup\'~', '', file_get_contents( DS_TOOLKIT_PATH . 'modules/ds-programs/ds-programs.php' ) ), "array( 'filter_key' => 'age' )" ), true );
+
+echo "every filter of the hosted widget's Filters tab\n";
+$widget = array( 'Age' => 'age', 'Day of the Week' => 'days', 'Format' => 'format', 'Gender' => 'gender', 'Level' => 'level', 'Location' => 'location', 'Program Code' => 'code', 'Program State' => 'programState', 'Program Type' => 'type', 'Registration Type' => 'regType', 'Season' => 'season', 'Site' => 'site', 'Sponsor' => 'sponsor', 'Sport' => 'sport', 'Sub Program' => 'ageGroup' );
+chk( 'all 15 can be picked', array_keys( array_diff( $widget, array_keys( DS_Programs_Data::filter_options() ) ) ), array() );
+chk( 'Age Group is named Sub Program too, in the builder only', array( DS_Programs_Data::filter_options()['ageGroup'], DS_Programs_Data::catalog()['ageGroup']['label'] ), array( 'Age Group / Sub Program', 'Age Group' ) );
+chk( 'the two filter-only values are not columns or mapping targets', array_intersect( array( 'programState', 'regType' ), array_merge( array_keys( DS_Programs_Data::column_options() ), array_keys( DS_Programs_Module::map_target_options() ) ) ), array() );
+
+/** One filter's options and the row numbers each would show. */
+function lists( array $rows, $key ) {
+	$h     = html( $rows, array( 'filters' => array( array( 'filter_key' => $key ) ) ) );
+	$multi = ! empty( DS_Programs_Data::catalog()[ $key ]['multi'] );
+	if ( ! preg_match( '~<select[^>]*data-ds-programs-filter="' . $key . '"[^>]*>(.*?)</select>~s', $h, $m ) ) { return null; }
+	preg_match_all( '~<option value="([^"]+)"~', $m[1], $o );
+	preg_match_all( '~data-i="(\d+)"[^>]*data-f-' . strtolower( $key ) . '="([^"]*)"~', $h, $a, PREG_SET_ORDER );
+	$out = array();
+	foreach ( $o[1] as $v ) {
+		$out[ $v ] = array();
+		foreach ( $a as $r ) { if ( $multi ? in_array( $v, array_map( 'trim', explode( ',', $r[2] ) ), true ) : $r[2] === $v ) { $out[ $v ][] = (int) $r[1]; } }
+	}
+	return $out;
+}
+
+echo "Program Code\n";
+$main = array( 'programId' => 9, 'name' => 'Main', 'code' => '1100 - Training', 'teamFee' => 500 );
+$rows = array( row( 1, 'A', null, null, 0, array(), array(), array( 'code' => '42002, 102' ) ), row( 2, 'B', null, null, 9, array( 9 => $main ) ), row( 3, 'C', null, null ) );
+chk( 'the value comes from "code", a sub-program without one takes its main program\'s', array_column( $rows, 'code' ), array( '42002, 102', '1100 - Training', '' ) );
+chk( 'a code with a comma stays one option', lists( $rows, 'code' ), array( '1100 - Training' => array( 1 ), '42002, 102' => array( 0 ) ) );
+
+echo "Registration Type\n";
+$rows = array(
+	row( 1, 'Team', null, null, 0, array(), array(), array( 'teamFee' => 500 ) ),
+	row( 2, 'Solo', null, null, 0, array(), array(), array( 'freeAgentFee' => 80 ) ),
+	row( 3, 'Both', null, null, 0, array(), array(), array( 'teamFee' => 500, 'freeAgentFee' => 80 ) ),
+	row( 4, 'No fee', null, null ),
+	row( 5, 'Sub of a team program', null, null, 9, array( 9 => $main ) ),
+	row( 6, 'Solo sub of a team program', null, null, 9, array( 9 => $main ), array(), array( 'freeAgentFee' => 80 ) ),
+);
+chk( 'team fee = Full Team, individual fee = Individual', lists( $rows, 'regType' ), array( 'Full Team' => array( 0, 2, 4 ), 'Individual' => array( 1, 2, 5 ) ) );
+chk( 'a main program covers its sub-programs\' ways to register', row( 9, 'Main', null, null, 0, array(), array( array( 'teamFee' => 1 ), array( 'freeAgentFee' => 1 ) ) )['regType'], 'Full Team,Individual' );
+
+echo "Program State\n";
+$day  = 86400000; $now = time() * 1000;
+$reg  = array( 'registerUrlHtml' => '//x.leagueapps.com/r' );
+$rows = array(
+	row( 1, 'Open', null, null, 0, array(), array(), $reg + array( 'publicRegistrationTime' => $now - $day, 'endRegistrationTime' => $now + $day ) ),
+	row( 2, 'Opens soon', null, null, 0, array(), array(), $reg + array( 'publicRegistrationTime' => $now + $day ) ),
+	row( 3, 'In season, closed', null, null, 0, array(), array(), $reg + array( 'state' => 'LIVE', 'endRegistrationTime' => $now - $day ) ),
+	row( 4, 'In season, open', null, null, 0, array(), array(), $reg + array( 'state' => 'LIVE' ) ),
+	row( 5, 'Sold out', null, null, 0, array(), array(), $reg + array( 'registrationStatus' => 'SOLD_OUT' ) ),
+	row( 6, 'Cancelled', null, null, 0, array(), array(), $reg + array( 'registrationStatus' => 'CANCELED' ) ),
+	row( 7, 'Marked OPEN after it closed', null, null, 0, array(), array(), $reg + array( 'registrationStatus' => 'OPEN', 'endRegistrationTime' => $now - $day ) ),
+);
+chk( 'the widget\'s four choices', lists( $rows, 'programState' ), array( 'In Season' => array( 2, 3 ), 'Open for Registration' => array( 0, 3 ), 'Open for Registration or Opening Soon' => array( 0, 1, 3 ), 'Upcoming' => array( 0, 1, 4, 5, 6 ) ) );
 
 echo $fails ? "\n$fails FAILED\n" : "\nALL PASS\n";
 exit( $fails ? 1 : 0 );

@@ -158,7 +158,7 @@ class DS_Programs_Data {
 		$t = 'ds-toolkit';
 		$c = array(
 			'program'     => array( 'label' => __( 'Program', $t ),            'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural' ),
-			'ageGroup'    => array( 'label' => __( 'Age Group', $t ),          'all' => __( 'All Age Groups', $t ),    'column' => true,  'filter' => true,  'sort' => 'age' ),
+			'ageGroup'    => array( 'label' => __( 'Age Group', $t ), 'builder' => __( 'Age Group / Sub Program', $t ),          'all' => __( 'All Age Groups', $t ),    'column' => true,  'filter' => true,  'sort' => 'age' ),
 			'dateRange'   => array( 'label' => __( 'Dates', $t ),              'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural', 'nowrap' => true ),
 			'startDate'   => array( 'label' => __( 'Start Date', $t ),         'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural', 'nowrap' => true ),
 			'endDate'     => array( 'label' => __( 'End Date', $t ),           'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural', 'nowrap' => true ),
@@ -195,8 +195,11 @@ class DS_Programs_Data {
 			'maxTeams'        => array( 'label' => __( 'Max Teams', $t ),          'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural', 'align' => 'center', 'nowrap' => true ),
 			'teamPrice'       => array( 'label' => __( 'Team Price', $t ),         'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural', 'align' => 'right', 'nowrap' => true ),
 			'teamPlayerPrice' => array( 'label' => __( 'Team Player Price', $t ),  'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural', 'align' => 'right', 'nowrap' => true ),
-			'code'            => array( 'label' => __( 'Program Code', $t ),       'all' => '',                            'column' => true,  'filter' => false, 'sort' => 'natural' ),
+			'code'            => array( 'label' => __( 'Program Code', $t ),       'all' => __( 'All Program Codes', $t ),    'column' => true,  'filter' => true, 'sort' => 'natural' ),
 			'site'            => array( 'label' => __( 'Site', $t ),               'all' => __( 'All Sites', $t ),         'column' => true,  'filter' => true,  'sort' => 'natural' ),
+			// 1.26.0: the hosted widget's last two filters. Filters only: neither is a value a row would show.
+			'programState'    => array( 'label' => __( 'Program State', $t ),      'all' => __( 'All Program States', $t ),  'column' => false, 'filter' => true, 'sort' => 'natural', 'multi' => true ),
+			'regType'         => array( 'label' => __( 'Registration Type', $t ),  'all' => __( 'All Registration Types', $t ), 'column' => false, 'filter' => true, 'sort' => 'natural', 'multi' => true ),
 		);
 		return $c;
 	}
@@ -204,14 +207,14 @@ class DS_Programs_Data {
 	/** Catalogue keys usable as columns (key => label). */
 	public static function column_options() {
 		$out = array();
-		foreach ( self::catalog() as $k => $f ) { if ( ! empty( $f['column'] ) ) { $out[ $k ] = $f['label']; } }
+		foreach ( self::catalog() as $k => $f ) { if ( ! empty( $f['column'] ) ) { $out[ $k ] = $f['builder'] ?? $f['label']; } }
 		return $out;
 	}
 
 	/** Catalogue keys usable as filters (key => label). */
 	public static function filter_options() {
 		$out = array();
-		foreach ( self::catalog() as $k => $f ) { if ( ! empty( $f['filter'] ) ) { $out[ $k ] = $f['label']; } }
+		foreach ( self::catalog() as $k => $f ) { if ( ! empty( $f['filter'] ) ) { $out[ $k ] = $f['builder'] ?? $f['label']; } }
 		return $out;
 	}
 
@@ -838,7 +841,10 @@ class DS_Programs_Data {
 			'maxTeams'        => '' !== $count( 'maxTeamsCount' ) ? $count( 'maxTeamsCount' ) : $count( 'maxTeamCount' ),
 			'teamPrice'       => null !== $num( 'teamFee' ) && $num( 'teamFee' ) > 0 ? self::money( $num( 'teamFee' ) ) : '',
 			'teamPlayerPrice' => null !== $num( 'teamIndividualFee' ) && $num( 'teamIndividualFee' ) > 0 ? self::money( $num( 'teamIndividualFee' ) ) : '',
-			'code'            => $inherit( 'integrationCode' ),
+			// "code" in the feed; integrationCode, read until 1.26.0, is empty on every program, so the column was blank.
+			'code'            => '' !== $inherit( 'code' ) ? $inherit( 'code' ) : $inherit( 'integrationCode' ),
+			'programState'    => self::program_state( $state_raw, $stat_raw, $reg_end ),
+			'regType'         => self::reg_type( $row, $master, $children ),
 			'site'            => (string) ( $row['_label'] ?? '' ),
 			'registerUrl'=> self::url( (string) ( $row['registerUrlHtml'] ?? '' ) ) ?: self::url( (string) ( $row['programUrlHtml'] ?? '' ) ),
 			'programUrl' => self::url( (string) ( $row['programUrlHtml'] ?? '' ) ),
@@ -1047,6 +1053,36 @@ class DS_Programs_Data {
 		if ( $min ) { return $min . '+'; }
 		/* translators: %d: an age */
 		return $max ? sprintf( __( 'Up to %d', 'ds-toolkit' ), $max ) : '';
+	}
+
+	/**
+	 * The hosted widget's Program State choices a program falls under, comma-separated for the filter.
+	 * Unlike the widget, a sold-out or cancelled program is not "open". LeagueApps can leave a program's status
+	 * at OPEN after its registration end time, so the time decides, as in the widget.
+	 */
+	private static function program_state( $state, $status, $reg_end ) {
+		$out  = array();
+		$open = ! in_array( $status, array( 'SOLD_OUT', 'CLOSED', 'CANCELED', 'OPENS_SOON', '' ), true ) && ( ! $reg_end || $reg_end > time() );
+		if ( $open ) { $out[] = __( 'Open for Registration', 'ds-toolkit' ); }
+		if ( $open || 'OPENS_SOON' === $status ) { $out[] = __( 'Open for Registration or Opening Soon', 'ds-toolkit' ); }
+		if ( 'UPCOMING' === $state ) { $out[] = __( 'Upcoming', 'ds-toolkit' ); }
+		if ( 'LIVE' === $state ) { $out[] = __( 'In Season', 'ds-toolkit' ); }
+		return implode( ',', $out );
+	}
+
+	/**
+	 * How people can sign up, by the hosted widget's rule: a team fee = Full Team, an individual fee =
+	 * Individual. A row with no fee of its own takes its main program's; a main program covers its sub-programs'.
+	 */
+	private static function reg_type( $row, $master, array $children ) {
+		$out    = array();
+		$parent = $children ? $row : $master;
+		foreach ( $children ?: array( $row ) as $p ) {
+			$src = isset( $p['teamFee'] ) || isset( $p['freeAgentFee'] ) ? $p : $parent;
+			if ( isset( $src['teamFee'] ) ) { $out['team'] = __( 'Full Team', 'ds-toolkit' ); }
+			if ( isset( $src['freeAgentFee'] ) ) { $out['solo'] = __( 'Individual', 'ds-toolkit' ); }
+		}
+		return implode( ',', $out );
 	}
 
 	/**
