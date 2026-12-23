@@ -4,6 +4,23 @@ All notable changes to DS Toolkit are documented here.
 
 ---
 
+## [1.26.0] - 2026-12-24
+MINOR: the Programs module has an Age filter, like the one on LeagueApps' own listing widget.
+
+### Added
+- **Filters > Filter by > Age.** One option per age ("All Ages", 4, 5, 6...). Picking an age lists every program whose
+  age limits include it, plus programs with no age limit. Age Group is still there and still lists the sub-programs'
+  names. A partner moving off the hosted widget keeps the Age filter their families used.
+- A main program listed on one row is found under each of its sub-programs' ages.
+- A limit open on one side ("18+"), or one as wide as 18-99, adds only its first age to the list.
+
+### Not changed
+- Nothing on a page that does not use the new filter: it is not in the default filters. The Age column still shows the
+  range ("6-11").
+- `tests/programs-age-filter-test.php`: 29 checks, the rows per age compared with a live hosted widget.
+
+---
+
 ## [1.25.2] - 2026-12-24
 PATCH: the Programs module shows the recurring billing price ("$125 / month") instead of the base fee.
 
