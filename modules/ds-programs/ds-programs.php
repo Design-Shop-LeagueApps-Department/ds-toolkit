@@ -135,7 +135,7 @@ class DS_Programs_Module extends FLBuilderModule {
 	public static function map_target_options() {
 		$out = array();
 		foreach ( DS_Programs_Data::catalog() as $k => $f ) {
-			if ( in_array( $k, array( 'register', 'price', 'spots' ), true ) ) { continue; }
+			if ( in_array( $k, array( 'register', 'price', 'spots', 'programState', 'regType' ), true ) ) { continue; }
 			$out[ $k ] = $f['label'];
 		}
 		return $out;
@@ -351,6 +351,7 @@ class DS_Programs_Module extends FLBuilderModule {
 
 	/** Options for one filter, ordered the way a person expects. */
 	public function filter_values( $key, array $rows ) {
+		if ( 'age' === $key ) { return DS_Programs_Data::age_choices( $rows ); }
 		$cat  = DS_Programs_Data::catalog();
 		$sort = $cat[ $key ]['sort'] ?? 'natural';
 		$vals = array();

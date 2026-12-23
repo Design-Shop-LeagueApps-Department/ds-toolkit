@@ -4,6 +4,31 @@ All notable changes to DS Toolkit are documented here.
 
 ---
 
+## [1.26.0] - 2026-12-24
+MINOR: the Programs module has every filter that LeagueApps' own listing widget has.
+
+### Added
+- **Age.** One option per age ("All Ages", 4, 5, 6...). Picking an age lists every program whose age limits include it,
+  plus programs with no age limit. A main program listed on one row is found under each of its sub-programs' ages. A
+  limit open on one side ("18+"), or one as wide as 18-99, adds only its first age to the list.
+- **Program Code.**
+- **Registration Type.** Full Team (the program has a team fee) or Individual (it has an individual fee).
+- **Program State.** Open for Registration, Open for Registration or Opening Soon, Upcoming, In Season. Season Status and
+  Registration are still there.
+- The widget's **Sub Program** filter was already here as Age Group. The builder now lists it as "Age Group / Sub
+  Program"; the label on the page is unchanged.
+
+### Fixed
+- **The Program Code column was always blank.** It read a field LeagueApps leaves empty. A page that already has the
+  column now shows the codes.
+
+### Not changed
+- Pages that do not use the new filters: none of them is in the default filters.
+- `tests/programs-widget-filters-test.php`: 37 checks. Each filter was also compared with the widget's rules on two
+  clubs' live programs.
+
+---
+
 ## [1.25.2] - 2026-12-24
 PATCH: the Programs module shows the recurring billing price ("$125 / month") instead of the base fee.
 
