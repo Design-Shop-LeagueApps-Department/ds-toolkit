@@ -4,6 +4,29 @@ All notable changes to DS Toolkit are documented here.
 
 ---
 
+## [1.25.2] - 2026-12-24
+PATCH: the Programs module shows the recurring billing price ("$125 / month") instead of the base fee.
+
+### Fixed
+- **Wrong price on programs with recurring billing.** LeagueApps' public API has no recurring price and sends the base
+  fee instead, so DHR Sports Center's classes were listed at $104 and $83.20 where families pay $125 and $100 a month.
+  The module now reads that price from the program's public LeagueApps page and shows "$125 / month" or "$75 / year". A
+  main program listed on one row shows its sub-programs' range, "$100-$125 / month".
+- The processing fee and the early bird / late line are left out beside a recurring price: they belong to the base fee.
+- If a program page no longer shows its fees in a form we recognise, or a recurring price could not be confirmed for a
+  week, no price is shown instead of a wrong one. A page that could not be read at all keeps the API's price until it can.
+- **Sorting by price** used every digit in a range, so "$50-$70" sorted as 5070. It now sorts by the lowest price.
+
+### How it asks LeagueApps
+- Only for public programs with payment plans, only in the background (never while a visitor waits), at most 20 pages a
+  run, one at a time. A recurring price is read again daily, an ordinary one weekly, a changed program within the hour,
+  and all of them on "Refresh LeagueApps listings" (at most once in ten minutes).
+- A 429, a 5xx, no answer, or three 403s in a row stop the run and pause it for half an hour or as long as LeagueApps asks.
+- Each run is in the fetch log on the LeagueApps tab as "recurring prices", and does not count against the feed's budget.
+- `tests/programs-recurring-price-test.php`: 55 checks.
+
+---
+
 ## [1.25.1] - 2026-12-22
 PATCH: phone menu rows and the close X no longer take the site's button text colour, and row hover colours work.
 
